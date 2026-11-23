@@ -131,7 +131,14 @@ export function makeSampleEntries(now = Date.now()) {
     const dayStart = new Date(firstDay)
     dayStart.setDate(dayStart.getDate() + d)
     const [fewest, more] = DAY_VOLUME[dayStart.getDay()]
-    const times = Array.from({ length: fewest + Math.floor(random() * more) }, arrivalMinute).sort((a, b) => a - b)
+    // SAMPLE "today in brief": today is the last day drawn, so changing its draws leaves the other days
+    // as they were. Today is busy whatever the weekday: 42 trucks spread evenly from 5 AM to 7 PM (about
+    // 3 an hour, so ~22 by noon; the ones after now are dropped below), more of them late, and Dock 4
+    // slow because its crew is short-handed. The same draws whatever the time, so the day stays put.
+    const isToday = d === DAYS - 1
+    const times = isToday
+      ? Array.from({ length: 42 }, () => 5 * 60 + Math.floor(random() * 14 * 60)).sort((a, b) => a - b)
+      : Array.from({ length: fewest + Math.floor(random() * more) }, arrivalMinute).sort((a, b) => a - b)
     // 0 on the first day, 1 today: the wait for a dock starts ~60% longer and dock time ~25% longer.
     const progress = d / (DAYS - 1)
     const slowWait = 1.6 - 0.6 * progress
@@ -184,7 +191,10 @@ export function makeSampleEntries(now = Date.now()) {
       if (!drop) {
         // Most arrive around their appointment; about 1 in 20 is 45 min – 2 h late, a few come very early.
         const r2 = random()
-        const offset = r2 < 0.05 ? -between(45, 120) : r2 < 0.08 ? between(45, 90) : between(-40, 25)
+        // SAMPLE: today about 2 in 5 come in 20-90 min late (the appointment is before the arrival).
+        const offset = isToday
+          ? r2 < 0.4 ? -between(20, 90) : r2 < 0.45 ? between(45, 120) : between(-12, 30)
+          : r2 < 0.05 ? -between(45, 120) : r2 < 0.08 ? between(45, 90) : between(-40, 25)
         const appt = Math.min(23 * 60 + 45, Math.max(0, Math.round((minute + offset) / 15) * 15))
         e.appointmentTime = `${pad(Math.floor(appt / 60))}:${pad(appt % 60)}`
       }
@@ -209,7 +219,9 @@ export function makeSampleEntries(now = Date.now()) {
           if (doorFree[i] < doorFree[door]) door = i
         })
         const dockAt = Math.max(orderReadyAt + between(3, 14) * slowWait * MIN, doorFree[door])
-        const dwell = between(50, 125) * slowDock * MIN
+        // SAMPLE: today Dock 4 (short-handed) takes about 70% longer.
+        const slowDoor = isToday && DOCKS[door] === '4'
+        const dwell = between(50, 125) * slowDock * (slowDoor ? 1.7 : 1) * MIN
         // A pickup leaves through the gate; a dropped trailer is released to the yard a few minutes after
         // it passes, which frees the dock, and is hooked by a driver a few hours later (now and then overnight).
         const pickupDepart = Math.round(dockAt + trailerDelay + dwell + recheckDelay + between(4, 12) * MIN)
@@ -254,6 +266,8 @@ export function makeSampleEntries(now = Date.now()) {
           }
           if (loadStartedAt <= now) e.loadStartedAt = loadStartedAt
           if (loadFinishedAt <= now) e.loadFinishedAt = loadFinishedAt
+          // SAMPLE: Shipping noted why Dock 4's loads ran long today.
+          if (slowDoor && loadStartedAt <= now) e.delayReason = { id: 'crew', by: 'Shipping', at: Math.min(now, loadFinishedAt) }
         }
         const failedNow = loadFail && inspectedAt > now
         if (firstInspectAt <= now) {

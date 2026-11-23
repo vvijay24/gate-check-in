@@ -8,6 +8,7 @@ import ShippingPage from './components/ShippingPage'
 import { phaseOf } from './components/Dashboard'
 import { DockWork } from './components/dock/DockWork'
 import Messages from './components/Messages'
+import TodayBrief from './components/TodayBrief'
 // The management Overview; the older truck turnaround overview stays in components/Overview.jsx.
 import Overview from './components/MgmtOverview'
 import Analytics from './components/Analytics'
@@ -487,7 +488,8 @@ export default function App() {
             </div>
           </div>
         ) : tab === 'docks' ? (
-          <div role="tabpanel" id="panel-docks" aria-labelledby="tab-docks">
+          <div role="tabpanel" id="panel-docks" aria-labelledby="tab-docks" className="grid gap-5">
+            <TodayBrief key="brief-dock" role="dock" entries={entries} schedule={schedule} />
             <DockWork
               entries={entries}
               onEdit={handleEdit}
@@ -502,6 +504,7 @@ export default function App() {
           <div role="tabpanel" id="panel-analytics" aria-labelledby="tab-analytics">
             <Overview
               entries={entries}
+              schedule={schedule}
               onReplayDay={openReplay}
               sampleCount={sampleCount}
               onLoadSample={handleLoadSample}
@@ -519,7 +522,8 @@ export default function App() {
             />
           </div>
         ) : (
-          <div role="tabpanel" id="panel-shipping" aria-labelledby="tab-shipping">
+          <div role="tabpanel" id="panel-shipping" aria-labelledby="tab-shipping" className="grid gap-5">
+            <TodayBrief key="brief-shipping" role="shipping" entries={entries} schedule={schedule} />
             <ShippingPage
               entries={entries}
               onAssignDock={handleAssignDock}

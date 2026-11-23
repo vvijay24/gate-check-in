@@ -35,6 +35,7 @@ import {
 import { reasonById } from '../delayReasons'
 import { DETENTION } from '../turnaround/targets'
 import { ShowTable } from './shipping/parts'
+import TodayBrief from './TodayBrief'
 
 // The Overview tab, for plant managers, logistics and finance: a filter bar (dates, comparison, carrier,
 // customer, fresh or frozen), a navy headline, nine cards against their targets, then day by day, one
@@ -1059,7 +1060,7 @@ function Dive({ id, ctx, onOpen, onBack, onReplay }) {
 
 // ---------------------------------------------------------------- The page
 // `onReplayDay(day)`: open Shipping's 3D yard map replaying that day.
-export default function MgmtOverview({ entries, sampleCount, onLoadSample, onRemoveSample, onReplayDay }) {
+export default function MgmtOverview({ entries, schedule, sampleCount, onLoadSample, onRemoveSample, onReplayDay }) {
   const today = dayKey(new Date())
   const [preset, setPreset] = useState(DEFAULT_PRESET)
   const [custom, setCustom] = useState({ from: shiftDate(today, -6), to: today })
@@ -1281,50 +1282,62 @@ export default function MgmtOverview({ entries, sampleCount, onLoadSample, onRem
   return (
     <div className="tt tt-mgmt">
       <OverPattern />
+      {/* Today in brief, above the date filters; hidden while a deep dive is open. */}
+      <TodayBrief key="brief-manager" role="manager" entries={entries} schedule={schedule} />
       {strip}
       {filterBar}
 
       {/* Headline */}
-      <section aria-labelledby="mg-hero" className="on-chrome grid gap-3 rounded-2xl bg-chrome p-6 text-white shadow-card sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[14px] text-rail-text">{context}</p>
-          <span className="no-print flex flex-wrap gap-2">
+      <section
+        aria-labelledby="mg-hero"
+        className="on-chrome grid items-center gap-x-6 gap-y-3 rounded-2xl bg-chrome px-[22px] py-[14px] text-white shadow-card min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
+      >
+        <div className="grid min-w-0 gap-2">
+          <p className="text-[12px] text-rail-text">{context}</p>
+          {rows.length ? (
+            <p id="mg-hero" className="flex flex-wrap items-baseline gap-x-2.5">
+              <b className="font-body text-[32px] leading-none text-white tabular-nums">{pct(s.over2h)}</b>
+              <span className="font-display text-[20px] leading-tight font-semibold">of trucks stayed over 2 hours</span>
+            </p>
+          ) : (
+            <p id="mg-hero" className="font-display text-[20px] leading-tight font-semibold">
+              No trucks in these dates
+            </p>
+          )}
+        </div>
+        <div className="grid min-w-0 gap-2 min-[900px]:border-l min-[900px]:border-white/18 min-[900px]:pl-6">
+          {rows.length ? (
+            <>
+              <p className="text-[14px]">
+                That ran up {usd(s.charges)} in waiting charges, about {usd(s.perMonth)} a month at this pace. The limit we're aiming for is {pct(1 - OUT_IN_2H_TARGET)}.
+              </p>
+              {s.avgTurn != null && (
+                <p className="line-clamp-2 text-[13px] text-rail-text">
+                  A truck spent {dur(s.avgTurn)} on site on average. Most of that time went on {biggest[0]} ({dur(biggest[1])}).{' '}
+                  {worst ? `The step furthest past its target is ${worst.label.toLowerCase()}, so that is the top issue below.` : 'Every step is within its target.'}
+                </p>
+              )}
+            </>
+          ) : (
+            <p className="text-[14px]">Pick other dates, or load the sample visits to see how this page works.</p>
+          )}
+          <p className="flex flex-wrap items-baseline gap-x-3 text-[12px] text-rail-text">
+            {rows.length > 0 && (
+              <span>
+                {s.trucks} trucks: {s.pickups} pickups and {s.drops} drop trailers.
+              </span>
+            )}
             {sampleCount > 0 ? (
-              <button type="button" onClick={() => window.confirm(`Remove the ${sampleCount} sample visits? Your real entries are kept.`) && onRemoveSample()} className="min-h-11 cursor-pointer rounded-[10px] border border-white/25 bg-white/10 px-3.5 text-[14px] font-semibold hover:bg-white/20">
+              <button type="button" onClick={() => window.confirm(`Remove the ${sampleCount} sample visits? Your real entries are kept.`) && onRemoveSample()} className="no-print cursor-pointer font-semibold text-white underline underline-offset-2 hover:text-signal-bright">
                 Remove sample data ({sampleCount})
               </button>
             ) : (
-              <button type="button" onClick={onLoadSample} className="min-h-11 cursor-pointer rounded-[10px] border border-white/25 bg-white/10 px-3.5 text-[14px] font-semibold hover:bg-white/20">
+              <button type="button" onClick={onLoadSample} className="no-print cursor-pointer font-semibold text-white underline underline-offset-2 hover:text-signal-bright">
                 Load sample visits
               </button>
             )}
-          </span>
+          </p>
         </div>
-        <h1 id="mg-hero" className="font-display text-[28px] leading-tight font-bold">
-          {rows.length ? 'Trucks over 2 hours' : 'No trucks in these dates'}
-        </h1>
-        {rows.length ? (
-          <>
-            <p className="flex flex-wrap items-baseline gap-x-3">
-              <b className="font-body text-[48px] leading-none text-white tabular-nums">{pct(s.over2h)}</b>
-              <span className="text-[17px]">of trucks stayed over 2 hours</span>
-            </p>
-            <p className="max-w-[62rem] text-[16px]">
-              That ran up {usd(s.charges)} in waiting charges, about {usd(s.perMonth)} a month at this pace. The limit we're aiming for is {pct(1 - OUT_IN_2H_TARGET)}.
-            </p>
-            <p className="text-[14px] text-rail-text">
-              {s.trucks} trucks: {s.pickups} pickups and {s.drops} drop trailers.
-            </p>
-            {s.avgTurn != null && (
-              <p className="max-w-[62rem] border-l-[3px] border-signal-bright pl-4 text-[15px]">
-                A truck spent {dur(s.avgTurn)} on site on average. Most of that time went on {biggest[0]} ({dur(biggest[1])}).{' '}
-                {worst ? `The step furthest past its target is ${worst.label.toLowerCase()}, so that is the top issue below.` : 'Every step is within its target.'}
-              </p>
-            )}
-          </>
-        ) : (
-          <p className="text-[16px]">Pick other dates, or load the sample visits to see how this page works.</p>
-        )}
       </section>
 
       {/* Cards */}

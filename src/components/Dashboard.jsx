@@ -28,7 +28,7 @@ export function phaseOf(e) {
   if (e.trailerCheck) return 'ready'
   return 'trailer'
 }
-const IN_LOADING = ['trailer', 'trailerFail', 'ready', 'loading']
+export const IN_LOADING = ['trailer', 'trailerFail', 'ready', 'loading']
 const INSPECTION_ORDER = { failed: 0, inspect: 1, passed: 2 }
 const STAGE_COLOR = Object.fromEntries(YARD_STAGES.map((s) => [s.key, s.color]))
 
