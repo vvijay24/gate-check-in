@@ -3,6 +3,8 @@ import { Icon } from '../icons'
 import { DOCKS } from '../yard'
 import { dayKey, shiftDate } from '../time'
 import { bookingsFromEntries } from '../schedule'
+import { withAppointments } from '../appointments'
+import { AppointmentsSection } from './shipping/appointments'
 import { atDockNow } from '../handoff'
 import { phaseOf } from './Dashboard'
 import { dockKey, occupiedDocks } from './AssignDock'
@@ -15,6 +17,7 @@ import { lineUp, planDocks } from './shipping/lineup'
 import { ScheduleSection, scheduleSummary } from './shipping/schedule'
 import { LoadSheetsSection } from './shipping/loads'
 import { FindOrder, OrderHistory } from './shipping/history'
+import TodayBrief from './TodayBrief'
 
 // The Shipping tab, for the clerk at the desk. Two groups in the sidebar: Today (Now, Today's schedule,
 // Docks & loads) and Past days (Records). Each section's title is its sidebar name, with one status line
@@ -27,6 +30,7 @@ const SECTIONS = [
   { id: 'schedule', group: 'Today', label: "Today's schedule", icon: 'calendar' },
   { id: 'docks', group: 'Today', label: 'Docks & loads', icon: 'dock' },
   { id: 'yard', group: 'Today', label: 'Yard map', icon: 'yard' },
+  { id: 'appointments', group: 'Plan ahead', label: 'Appointments', icon: 'calendarCheck' },
   { id: 'records', group: 'Past days', label: 'Records', icon: 'log' },
 ]
 const GROUPS = [...new Set(SECTIONS.map((s) => s.group))]
@@ -176,7 +180,8 @@ function DayPicker({ day, today, onChange }) {
 // `onNotice(text | { text, undo })` shows a notice at the bottom of the screen. `onFillDocks` (SAMPLE)
 // fills every dock and lines up trucks behind them, to show the line-up.
 // `replayRequest` ({ day, key }, from the Overview): open the Yard map replaying that day.
-export default function ShippingPage({ entries, schedule = [], onAssignDock, onOrderReady, onDelayReason, onNotice, onEdit, onUpdateEntry, onCheckOut, onFillDocks, replayRequest, onReplayHandled, log }) {
+// `appointments`: pickups booked ahead (Appointments); today's join `schedule` here, on Shipping only.
+export default function ShippingPage({ entries, schedule = [], appointments = [], onBook, onMoveAppt, onCancelAppt, onAssignDock, onOrderReady, onDelayReason, onNotice, onEdit, onUpdateEntry, onCheckOut, onFillDocks, replayRequest, onReplayHandled, log }) {
   const [now, setNow] = useState(Date.now)
   const [section, setSection] = useState(() => {
     try {
@@ -214,8 +219,10 @@ export default function ShippingPage({ entries, schedule = [], onAssignDock, onO
     if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
-  // Orders marked staged here count on top of the schedule's own.
-  const day = schedule.map((a) => (staged[a.orderNo] ? { ...a, staged: true } : a))
+  // Today's list: the schedule plus today's appointments. Orders marked staged here count on top of the
+  // schedule's own.
+  const todayKey = dayKey(new Date(now))
+  const day = withAppointments(schedule, appointments, entries, todayKey).map((a) => (staged[a.orderNo] ? { ...a, staged: true } : a))
   const markStaged = (a) => {
     setStaged((items) => ({ ...items, [a.orderNo]: Date.now() }))
     onNotice?.({
@@ -304,12 +311,15 @@ export default function ShippingPage({ entries, schedule = [], onAssignDock, onO
   const find = <FindOrder entries={entries} onOpen={setHistoryId} />
   const today = dayKey(new Date(now))
   const isToday = schedDay === today
-  const shownDay = isToday ? day : bookingsFromEntries(entries, schedDay)
+  // A day ahead shows its appointments; a past day the trucks that arrived with a booked time.
+  const shownDay = isToday ? day : schedDay > today ? withAppointments([], appointments, entries, schedDay) : bookingsFromEntries(entries, schedDay)
   const byId = Object.fromEntries(entries.map((e) => [e.id, e]))
   const schedLine = isToday
     ? sched.line
     : schedDay > today
-      ? `No bookings for ${dayName(schedDay)} yet.`
+      ? shownDay.length
+        ? `${plural(shownDay.length, 'truck')} booked for ${dayName(schedDay)}. To book, move or cancel, open Appointments.`
+        : `No bookings for ${dayName(schedDay)} yet. To book a truck, open Appointments.`
       : scheduleSummary(shownDay, byId, now, dayName(schedDay)).line
   const body = {
     now: (
@@ -385,6 +395,20 @@ export default function ShippingPage({ entries, schedule = [], onAssignDock, onO
         </Card>
       </>
     ),
+    appointments: (
+      <>
+        <PageTitle
+          title="Appointments"
+          now={now}
+          line={(() => {
+            const ahead = appointments.filter((a) => a.day > today && a.day <= shiftDate(today, 7)).length
+            const tomorrow = appointments.filter((a) => a.day === shiftDate(today, 1)).length
+            return `Book pickups for the coming days, then move or cancel them here. ${plural(ahead, 'truck')} booked for the next 7 days${tomorrow ? `, ${tomorrow} of them tomorrow` : ''}.`
+          })()}
+        />
+        <AppointmentsSection appointments={appointments} entries={entries} now={now} onBook={onBook} onMove={onMoveAppt} onCancel={onCancelAppt} />
+      </>
+    ),
     records: (
       <>
         <PageTitle title="Records" now={now} line="Every truck that came through the gate, and the daily report.">
@@ -404,6 +428,10 @@ export default function ShippingPage({ entries, schedule = [], onAssignDock, onO
   }[section]
 
   return (
+    <div className="grid gap-5">
+      {/* Today in brief, above the sidebar and the page. It gets the Now page's booking list (with orders
+          marked staged here) and its count of things that need action, so the two say the same. */}
+      <TodayBrief key="brief-shipping" role="shipping" entries={entries} schedule={day} needs={todo.length} />
     <div ref={top} className="grid scroll-mt-[calc(var(--header-h,114px)+16px)] grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[228px_minmax(0,1fr)] lg:gap-7">
       <EntryDialog
         entry={entries.find((x) => x.id === viewingId) ?? null}
@@ -419,6 +447,7 @@ export default function ShippingPage({ entries, schedule = [], onAssignDock, onO
       <div key={section} className="grid min-w-0 animate-fade content-start gap-5">
         {body}
       </div>
+    </div>
     </div>
   )
 }

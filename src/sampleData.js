@@ -45,6 +45,9 @@ function seeded(seed) {
 const pad = (n) => String(n).padStart(2, '0')
 const hhmm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
 const MIN = 60000
+// SAMPLE: the longest a pickup stays on site, from check-in to leaving (drop trailers can wait longer in the
+// yard for a driver).
+const PICKUP_MAX = 5 * 60 * MIN
 const TECHNICIANS = ['J. Ortiz', 'M. Chen', 'A. Patel', 'D. Brooks', 'L. Nguyen']
 
 // SAMPLE: a busy afternoon for the Shipping line-up. Every open dock gets a truck (some getting ready,
@@ -221,10 +224,14 @@ export function makeSampleEntries(now = Date.now()) {
         const dockAt = Math.max(orderReadyAt + between(3, 14) * slowWait * MIN, doorFree[door])
         // SAMPLE: today Dock 4 (short-handed) takes about 70% longer.
         const slowDoor = isToday && DOCKS[door] === '4'
-        const dwell = between(50, 125) * slowDock * (slowDoor ? 1.7 : 1) * MIN
+        let dwell = between(50, 125) * slowDock * (slowDoor ? 1.7 : 1) * MIN
+        const toGate = between(4, 12) * MIN
+        // A pickup is never on site longer than PICKUP_MAX: when the wait for a dock ran long, its time at
+        // the dock is cut short (to no less than 50 min). Same random draws, so the rest stays the same.
+        if (!drop) dwell = Math.max(Math.min(dwell, arrive + PICKUP_MAX - (dockAt + trailerDelay + recheckDelay + toGate)), 50 * MIN)
         // A pickup leaves through the gate; a dropped trailer is released to the yard a few minutes after
         // it passes, which frees the dock, and is hooked by a driver a few hours later (now and then overnight).
-        const pickupDepart = Math.round(dockAt + trailerDelay + dwell + recheckDelay + between(4, 12) * MIN)
+        const pickupDepart = Math.round(dockAt + trailerDelay + dwell + recheckDelay + toGate)
         if (dockAt <= now) {
           e.dockDoor = DOCKS[door]
           e.dockAssignedAt = Math.round(dockAt)

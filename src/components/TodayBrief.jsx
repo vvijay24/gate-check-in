@@ -7,10 +7,11 @@ import { isDrop } from '../metrics'
 import { atDockNow, awaitingRelease, inYard } from '../handoff'
 import { STAGES, checkedInAt } from '../stages'
 import { ORDER_WAIT_MAX, average, detentionFee, leftAt, loadMs, orderStatus } from '../shippingData'
-import { apptStatus, makeSampleSchedule } from '../schedule'
+import { NO_SHOW_MIN, apptStatus, makeSampleSchedule } from '../schedule'
 import { reasonById } from '../delayReasons'
 import { DETENTION } from '../turnaround/targets'
 import { IN_LOADING, phaseOf } from './Dashboard'
+import { daySummary } from './shipping/daySummary'
 import { Icon } from '../icons'
 import * as ui from '../ui'
 
@@ -66,6 +67,11 @@ function facts(entries, now, schedule) {
   const open = schedule.filter((a) => !a.entryId)
   const notHere = open.filter((a) => apptStatus(a, null, now).key === 'overdue').sort((a, b) => a.ms - b.ms)
   const dueSoon = open.filter((a) => a.ms > now - LATE_GRACE_MIN * MIN && a.ms <= now + HOUR)
+  // Bookings still to come, counted as Shipping → Now counts them: not here yet and not a no-show (under
+  // NO_SHOW_MIN past the booked time). Those already past their time are part of it.
+  const toCome = open.filter((a) => now - a.ms <= NO_SHOW_MIN * MIN)
+  const pastTime = toCome.filter((a) => apptStatus(a, null, now).key === 'overdue')
+  const noShows = notHere.filter((a) => apptStatus(a, null, now).noShow)
 
   // Waiting charges: today's total, the last hour, and what each clock hour added.
   const fees = (t) => today.reduce((s, e) => s + feeAt(e, t), 0)
@@ -78,7 +84,11 @@ function facts(entries, now, schedule) {
     hours.push({ h, label: clockTime(from).replace(':00', ''), value: Math.max(0, fees(Math.min(from + HOUR, now)) - fees(from)) })
   }
 
-  const onSite = today.filter((e) => !e.timeOut && !inYard(e))
+  // On site as Shipping → Now counts it: every truck not checked out yet, whatever day it came in. Loaded
+  // drop trailers parked in the yard for a driver are on site too, but there's no work left on them.
+  const onSiteAll = entries.filter((e) => !e.timeOut)
+  const inYardNow = onSiteAll.filter(inYard)
+  const onSite = onSiteAll.filter((e) => !inYard(e))
   const pastFree = onSite.filter((e) => detentionFee(e, now) > 0)
   const waitingOrder = onSite.filter((e) => orderStatus(e) === 'Waiting for order').sort((a, b) => checkedInAt(a) - checkedInAt(b))
   const readyDock = onSite.filter((e) => orderStatus(e) === 'Ready for a dock')
@@ -116,7 +126,7 @@ function facts(entries, now, schedule) {
 
   return {
     today, pickups: today.filter((e) => !isDrop(e)).length, drops: today.filter(isDrop).length,
-    bookedSoFar: booked.length + notHere.length, late, notHere, dueSoon,
+    bookedSoFar: booked.length + notHere.length, late, notHere, dueSoon, toCome, pastTime, noShows, onSiteAll, inYardNow,
     charges, lastHour, hours, onSite, pastFree, waitingOrder, readyDock, lateCarriers,
     avgLoad, slow, slowReason, loadingNow, finished, failed, toInspect, overTarget, emptyToCheck, toRelease,
   }
@@ -188,17 +198,16 @@ export function todayBrief(entries, now, role, schedule = makeSampleSchedule(ent
   if (role === 'shipping') {
     const w = f.waitingOrder.length
     const r = f.readyDock.length
-    const s1 =
-      w || r
-        ? `${b(f.onSite.length)} ${f.onSite.length === 1 ? 'truck' : 'trucks'} on site: ${list(tidy([w && `${b(w)} waiting for their order`, r && `${b(r)} ready for a dock`]))}.`
-        : f.onSite.length
-          ? `${b(f.onSite.length)} ${f.onSite.length === 1 ? 'truck' : 'trucks'} on site, none waiting for an order or a dock.`
-          : 'No trucks on site right now.'
-    const s2Parts = tidy([
-      f.notHere.length && `${b(f.notHere.length)} booked ${f.notHere.length === 1 ? "truck isn't" : "trucks aren't"} here yet`,
-      f.dueSoon.length && `${b(f.dueSoon.length)} ${f.dueSoon.length === 1 ? 'truck is' : 'trucks are'} due in the next hour`,
-    ])
-    const s2 = s2Parts.length ? `${s2Parts.join(', and ')}.` : 'Every booked truck so far is here, and none is due in the next hour.'
+    // The same counts as the Now page's day summary ("8 on site", "17 to come"), split up.
+    const all = f.onSiteAll.length
+    const day = daySummary(entries, schedule, now)
+    const y = f.inYardNow.length
+    const parts = tidy([w && `${b(w)} waiting for their order`, r && `${b(r)} ready for a dock`, y && `${b(y)} loaded ${y === 1 ? 'trailer' : 'trailers'} in the yard`])
+    const s1 = all ? `${b(all)} ${all === 1 ? 'truck' : 'trucks'} on site${parts.length ? `: ${list(parts)}` : ''}.` : 'No trucks on site right now.'
+    const comeParts = tidy([f.pastTime.length && `${b(f.pastTime.length)} past ${f.pastTime.length === 1 ? 'its' : 'their'} booked time`, f.dueSoon.length && `${b(f.dueSoon.length)} due in the next hour`])
+    const s2 = f.toCome.length
+      ? `${b(f.toCome.length)} booked ${f.toCome.length === 1 ? 'truck' : 'trucks'} still to come today${comeParts.length ? `: ${list(comeParts)}` : ''}.`
+      : 'No more booked trucks to come today.'
     const longest = f.waitingOrder[0]
     const longestMs = longest && now - checkedInAt(longest)
     return {
@@ -210,7 +219,12 @@ export function todayBrief(entries, now, role, schedule = makeSampleSchedule(ent
           longest && longestMs > ORDER_WAIT_MAX * MIN && `That is past the ${ORDER_WAIT_MAX}-minute target.`,
         ]),
         tidy([pastFreeLine, f.charges >= 1 ? `Waiting charges are ${usd(f.charges)} today.` : 'No waiting charges so far today.']),
-        tidy([lateLine(''), f.notHere.length && `Not here yet: ${list(notHereNames)}.`]),
+        tidy([
+          lateLine(''),
+          f.notHere.length && `Past their booked time and not here yet: ${list(notHereNames)}.`,
+          f.noShows.length &&
+            `${f.noShows.length === 1 ? 'One of them is a no-show' : `${f.noShows.length} of them are no-shows`}, over ${NO_SHOW_MIN / 60} hours past the booked time, so ${f.noShows.length === 1 ? "it isn't" : "they aren't"} counted as still to come.`,
+        ]),
       ].filter((p) => p.length),
       actions: tidy([
         w && (w === 1 ? `Chase the order a truck is waiting for; it has waited ${waited(longestMs)}.` : `Chase the ${w} orders trucks are waiting for; the longest has waited ${waited(longestMs)}.`),
@@ -218,10 +232,18 @@ export function todayBrief(entries, now, role, schedule = makeSampleSchedule(ent
         f.pastFree.length && `Ask the dock to load ${the(f.pastFree.length, 'truck')} past ${DETENTION.freeMin / 60} hours first.`,
       ]).slice(0, 3),
       nums: [
-        { label: 'On site', value: String(f.onSite.length) },
+        // Today's total from daySummary(): trucks today = left + on site + still to come.
+        { label: 'Trucks today', value: String(day.trucks), note: `${day.left} left, ${day.toCome} to come` },
+        { label: 'On site', value: String(all), note: y ? `${y} in the yard` : undefined },
         { label: 'Waiting for order', value: w ? String(w) : 'None', tone: w ? 'warn' : undefined, note: w ? 'order not ready' : undefined },
-        { label: 'Not here yet', value: f.notHere.length ? String(f.notHere.length) : 'None', tone: f.notHere.length ? 'bad' : undefined, note: f.notHere.length ? 'booked, past their time' : undefined },
+        { label: 'Past booked time', value: f.notHere.length ? String(f.notHere.length) : 'None', tone: f.notHere.length ? 'bad' : undefined, note: f.notHere.length ? (f.noShows.length ? `not here, ${f.noShows.length} no-show` : 'not here yet') : undefined },
         { label: 'Past 2 hours', value: f.pastFree.length ? String(f.pastFree.length) : 'None', tone: f.pastFree.length ? 'bad' : undefined, note: f.pastFree.length ? 'adding charges' : undefined },
+        // Today's load (it replaced the day summary card on Shipping → Now), from the same daySummary():
+        // every truck that left, is on site or is still to come.
+        { label: 'Orders', value: day.orders.toLocaleString(), note: 'booked and checked in' },
+        { label: 'Fresh · Frozen', value: `${day.fresh} · ${day.frozen}`, note: day.unknown ? `orders, ${day.unknown} not known yet` : 'orders' },
+        { label: 'Pallets', value: day.pallets.toLocaleString(), note: 'booked or loaded' },
+        { label: 'Cases', value: day.cases ? day.cases.toLocaleString() : 'None yet', note: 'so far, from load sheets' },
       ],
       hours: f.hours,
     }
@@ -349,7 +371,9 @@ function HourBars({ hours }) {
 }
 
 // The bar. `schedule` is today's booking list (App's); without it the sample schedule is built here.
-export default function TodayBrief({ role, entries, schedule }) {
+// `needs`: Shipping's own count of things that need action (Now → Action required), so the button and
+// the Now page say the same number; the brief then lists the first steps.
+export default function TodayBrief({ role, entries, schedule, needs }) {
   const [now, setNow] = useState(Date.now)
   const [open, setOpen] = useState(false)
   const panelId = useId()
@@ -361,10 +385,13 @@ export default function TodayBrief({ role, entries, schedule }) {
   if (brief.empty) return null
   const chart = role === 'manager'
   const n = brief.actions.length
+  // A long row of numbers (Shipping's, with today's load) stays under the sentences on wide screens too,
+  // so the sentences keep their width; a short row sits beside them.
+  const long = brief.nums.length > 5
 
   return (
     <section aria-label="Today in brief" className="no-print overflow-hidden rounded-2xl border border-hair border-l-4 border-l-yard-load bg-panel shadow-card">
-      <div className="grid items-center gap-x-5 gap-y-3 px-4 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto] xl:grid-cols-[auto_minmax(0,1fr)_auto_auto]">
+      <div className={'grid items-center gap-x-5 gap-y-3 px-4 py-3 md:grid-cols-[auto_minmax(0,1fr)_auto] ' + (long ? '' : 'xl:grid-cols-[auto_minmax(0,1fr)_auto_auto]')}>
         <div className="min-w-0">
           <p className="font-display text-[15px] font-bold whitespace-nowrap">Today in brief</p>
           <p className="text-[12px] whitespace-nowrap text-muted">As of {clockTime(now)}</p>
@@ -376,9 +403,16 @@ export default function TodayBrief({ role, entries, schedule }) {
             </p>
           ))}
         </div>
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 md:col-span-3 md:row-start-2 md:flex md:flex-wrap md:gap-0 md:divide-x md:divide-hair xl:col-span-1 xl:col-start-3 xl:row-start-1">
+        <dl
+          className={
+            'grid grid-cols-2 gap-x-4 gap-y-2 md:col-span-3 md:row-start-2 ' +
+            (long
+              ? 'border-t border-hair pt-3 sm:grid-cols-3 md:grid-cols-5 md:gap-y-3 xl:flex xl:flex-nowrap xl:gap-0 xl:divide-x xl:divide-hair'
+              : 'md:flex md:flex-wrap md:gap-0 md:divide-x md:divide-hair xl:col-span-1 xl:col-start-3 xl:row-start-1')
+          }
+        >
           {brief.nums.map((x) => (
-            <div key={x.label} className="min-w-0 md:px-4 md:first:pl-0 xl:first:pl-4">
+            <div key={x.label} className={'min-w-0 ' + (long ? 'xl:px-3.5 xl:first:pl-0' : 'md:px-4 md:first:pl-0 xl:first:pl-4')}>
               <dt className="text-[12px] font-semibold whitespace-nowrap text-muted">{x.label}</dt>
               <dd className={'font-body text-[22px] leading-tight font-bold whitespace-nowrap tabular-nums ' + (TONE[x.tone] ?? 'text-ink')}>
                 {x.value}
@@ -393,9 +427,17 @@ export default function TodayBrief({ role, entries, schedule }) {
           aria-expanded={open}
           aria-controls={panelId}
           onClick={() => setOpen((v) => !v)}
-          className={ui.btnSmall + ' justify-self-start md:col-start-3 md:row-start-1 md:justify-self-end xl:col-start-4'}
+          className={ui.btnSmall + ' justify-self-start md:col-start-3 md:row-start-1 md:justify-self-end ' + (long ? '' : 'xl:col-start-4')}
         >
-          {open ? 'Close' : n ? `Read the brief, ${count(n, 'thing')} to do` : 'Read the brief'}
+          {open
+            ? 'Close'
+            : needs != null
+              ? needs
+                ? `Read the brief, ${count(needs, 'thing')} ${needs === 1 ? 'needs' : 'need'} action`
+                : 'Read the brief'
+              : n
+                ? `Read the brief, ${count(n, 'thing')} to do`
+                : 'Read the brief'}
           <Icon name="chevron" size={16} className={'transition-transform duration-150 ' + (open ? '-rotate-90' : 'rotate-90')} />
         </button>
       </div>
@@ -414,7 +456,12 @@ export default function TodayBrief({ role, entries, schedule }) {
             <p className="text-[12px] text-muted">Demo: simple rules write this from today's numbers. In the real app an LLM would write it, worded for {AUDIENCE[role]}.</p>
           </div>
           <div className="grid min-w-0 content-start gap-2">
-            <h3 className="font-display text-[15px] font-semibold">What to do</h3>
+            <h3 className="font-display text-[15px] font-semibold">{needs ? 'What to do first' : 'What to do'}</h3>
+            {needs > 0 && (
+              <p className="text-[13px] text-muted">
+                All {count(needs, 'thing')} {needs === 1 ? 'is' : 'are'} listed under Action required on the Now page. Start with these.
+              </p>
+            )}
             {n ? (
               <ol className="grid list-decimal gap-1.5 pl-5 text-[14px]">
                 {brief.actions.map((a, i) => (
