@@ -19,27 +19,32 @@ import { LoadSheetsSection } from './shipping/loads'
 import { FindOrder, OrderHistory } from './shipping/history'
 import TodayBrief from './TodayBrief'
 
-// The Shipping tab, for the clerk at the desk. Two groups in the sidebar: Today (Now, Today's schedule,
-// Docks & loads) and Past days (Records). Each section's title is its sidebar name, with one status line
-// and a "Live" marker. Wide screens: a navy rail beside the content, pinned under the header. Narrow
-// screens: a row of chips. Partners (Carriers, Customers, Waiting charges) moves to the Overview; its
+// The Shipping tab, for the clerk at the desk. Two groups in the bar: Today (Now; Appointments, right
+// beside it: the Week calendar to book, move and cancel, and the Day list that was Today's schedule;
+// Docks & loads; Yard map) and Past days (Records). Each section's title is its bar name, with one status line
+// and a "Live" marker. Wide screens: a full-height navy rail on the left, pinned under the header.
+// Narrow screens: a row of chips. Partners (Carriers, Customers, Waiting charges) moves to the Overview; its
 // components stay in shipping/sections.jsx.
 
 const SECTIONS = [
-  { id: 'now', group: 'Today', label: 'Now', icon: 'now' },
-  { id: 'schedule', group: 'Today', label: "Today's schedule", icon: 'calendar' },
+  { id: 'now', group: 'Today', label: 'Live board', icon: 'now' },
+  { id: 'appointments', group: 'Today', label: 'Appointments', icon: 'calendarCheck' },
   { id: 'docks', group: 'Today', label: 'Docks & loads', icon: 'dock' },
   { id: 'yard', group: 'Today', label: 'Yard map', icon: 'yard' },
-  { id: 'appointments', group: 'Plan ahead', label: 'Appointments', icon: 'calendarCheck' },
   { id: 'records', group: 'Past days', label: 'Records', icon: 'log' },
 ]
-const GROUPS = [...new Set(SECTIONS.map((s) => s.group))]
 const KEY = 'shipping-section'
 // Sections from before this layout, so a remembered one still opens in the right place.
-const OLD = { live: 'now', docks: 'docks', partners: 'now', log: 'records', report: 'records' }
+const OLD = { live: 'now', docks: 'docks', partners: 'now', log: 'records', report: 'records', schedule: 'appointments' }
+
+// Live board → Waiting for a dock: the clerk's Move up button. Off for now; see the line-up below.
+const MOVE_UP = false
+
+// Appointments' two views: the week to book, move and cancel (first), and one day's bookings as a list.
+const APPT_VIEW_KEY = 'shipping-appt-view'
 
 const DOCK_TABS = [
-  { id: 'use', label: 'Dock use', icon: 'calendar', line: "The day's dock schedule and how busy each dock was. To see the docks right now, open Now." },
+  { id: 'use', label: 'Dock use', icon: 'calendar', line: "The day's dock schedule and how busy each dock was. To see the docks right now, open the Live board." },
   { id: 'loading', label: 'Loading', icon: 'load', line: 'Who is loading now and how long it is taking. View only: the dock crew works on the Loading & Inspection tab.' },
   { id: 'inspection', label: 'Inspection', icon: 'inspect', line: "Loads waiting for inspection, failed loads being fixed, and passed loads waiting for the inspector's release. View only." },
   { id: 'loads', label: 'Load sheets', icon: 'orders', line: 'What went on each trailer, and the box temperature against its rule.' },
@@ -76,55 +81,52 @@ function useDayStore(key) {
   return [items, update]
 }
 
+// Wide screens: a 220px navy rail fixed to the window's left edge, from under the header to the bottom
+// (like Insights' rail), so it never scrolls and no empty page shows beside it. The five sections are
+// spread evenly from top to bottom, the current one marked with a grey-blue bar on its left. App pads
+// the page to clear it. Narrow screens: a row of chips.
 function Sidebar({ section, onSelect, counts }) {
   return (
     <nav
       aria-label="Shipping sections"
-      className="no-print min-w-0 lg:sticky lg:top-[calc(var(--header-h,114px)+20px)] lg:self-start lg:rounded-2xl lg:bg-chrome lg:p-2.5 lg:shadow-raised lg:[&_button:focus-visible]:outline-signal-bright"
+      className="no-print min-w-0 lg:fixed lg:top-[var(--header-h,114px)] lg:bottom-0 lg:left-0 lg:z-[5] lg:w-[220px] lg:bg-chrome lg:px-3 lg:py-4 lg:[&_button:focus-visible]:outline-signal-bright"
     >
-      <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pt-0.5 pb-2 lg:mx-0 lg:block lg:overflow-visible lg:p-0">
-        {GROUPS.map((g) => (
-          <li key={g} className="contents lg:block">
-            <span className="hidden px-3 pt-3.5 pb-1.5 text-[12px] font-bold text-rail-muted lg:block">{g}</span>
-            <ul className="contents lg:grid lg:gap-0.5">
-              {SECTIONS.filter((s) => s.group === g).map((s) => {
-                const on = section === s.id
-                const b = counts[s.id]
-                return (
-                  <li key={s.id} className="shrink-0">
-                    <button
-                      type="button"
-                      aria-current={on ? 'page' : undefined}
-                      onClick={() => onSelect(s.id)}
-                      className={
-                        'relative flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-full border px-3.5 text-left text-[14.5px] font-semibold whitespace-nowrap shadow-card transition-colors duration-150 ' +
-                        'lg:rounded-xl lg:border-0 lg:px-3 lg:shadow-none ' +
-                        'lg:before:absolute lg:before:top-2 lg:before:bottom-2 lg:before:-left-2.5 lg:before:w-[3px] lg:before:rounded-r ' +
-                        (on
-                          ? 'border-signal bg-signal text-signal-ink lg:bg-white/12 lg:text-white lg:before:bg-signal-bright'
-                          : 'border-hair bg-panel text-ink hover:bg-signal-tint lg:bg-transparent lg:text-rail-text lg:hover:bg-white/6 lg:hover:text-white')
-                      }
-                    >
-                      <Icon name={s.icon} size={19} className={on ? '' : 'lg:opacity-80'} />
-                      {s.label}
-                      {b && (
-                        <span
-                          className={
-                            'ml-auto inline-flex min-w-6 items-center justify-center rounded-full px-1.5 text-[12px] font-bold tabular-nums ' +
-                            (b.bad ? 'bg-danger text-white' : b.warn ? 'bg-warn text-warn-ink' : on ? 'bg-panel/25 text-current lg:bg-signal-bright lg:text-chrome' : 'bg-signal-soft text-signal lg:bg-white/12 lg:text-rail-text')
-                          }
-                        >
-                          <span aria-hidden={b.words ? true : undefined}>{b.n}</span>
-                          {b.words && <span className="sr-only">{b.words}</span>}
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </li>
-        ))}
+      <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pt-0.5 pb-2 lg:mx-0 lg:h-full lg:flex-col lg:justify-evenly lg:gap-1 lg:overflow-visible lg:p-0">
+        {SECTIONS.map((s) => {
+          const on = section === s.id
+          const b = counts[s.id]
+          return (
+            <li key={s.id} className="shrink-0">
+              <button
+                type="button"
+                aria-current={on ? 'page' : undefined}
+                onClick={() => onSelect(s.id)}
+                className={
+                  'relative flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-full border px-3.5 text-left text-[14.5px] font-semibold whitespace-nowrap shadow-card transition-colors duration-150 ' +
+                  'lg:min-h-12 lg:rounded-xl lg:border-0 lg:px-3 lg:text-[15px] lg:shadow-none ' +
+                  'lg:before:absolute lg:before:top-2 lg:before:bottom-2 lg:before:-left-3 lg:before:w-[3px] lg:before:rounded-r ' +
+                  (on
+                    ? 'border-signal bg-signal text-signal-ink lg:bg-white/12 lg:text-white lg:before:bg-signal-bright'
+                    : 'border-hair bg-panel text-ink hover:bg-signal-tint lg:bg-transparent lg:text-rail-text lg:hover:bg-white/6 lg:hover:text-white')
+                }
+              >
+                <Icon name={s.icon} size={20} className={on ? '' : 'lg:opacity-80'} />
+                {s.label}
+                {b && (
+                  <span
+                    className={
+                      'ml-auto inline-flex min-w-6 items-center justify-center rounded-full px-1.5 text-[12px] font-bold tabular-nums ' +
+                      (b.bad ? 'bg-danger text-white' : b.warn ? 'bg-warn text-warn-ink' : on ? 'bg-panel/25 text-current lg:bg-signal-bright lg:text-chrome' : 'bg-signal-soft text-signal lg:bg-white/12 lg:text-rail-text')
+                    }
+                  >
+                    <span aria-hidden={b.words ? true : undefined}>{b.n}</span>
+                    {b.words && <span className="sr-only">{b.words}</span>}
+                  </span>
+                )}
+              </button>
+            </li>
+          )
+        })}
       </ul>
     </nav>
   )
@@ -138,7 +140,7 @@ const dayName = (key) => {
   return `${WEEKDAY[d.getDay()]} ${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}`
 }
 
-// Today's schedule for another day: ◀ Yesterday | Today | Tomorrow ▶, and a date box.
+// The Day list for another day: ◀ Yesterday | Today | Tomorrow ▶, and a date box.
 function DayPicker({ day, today, onChange }) {
   const seg = (on) =>
     'inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg px-3 text-[14px] font-semibold transition-colors duration-150 ' +
@@ -196,8 +198,24 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
   // The entry open in the View entry pop-up, and the order open in the order history pop-up.
   const [viewingId, setViewingId] = useState(null)
   const [historyId, setHistoryId] = useState(null)
-  // The day Today's schedule shows (today unless the clerk picks another).
+  // The day the Day list shows (today unless the clerk picks another).
   const [schedDay, setSchedDay] = useState(() => dayKey(new Date()))
+  // Appointments: 'week' (calendar) or 'day' (list), remembered for the session.
+  const [apptView, setApptViewState] = useState(() => {
+    try {
+      return sessionStorage.getItem(APPT_VIEW_KEY) === 'day' ? 'day' : 'week'
+    } catch {
+      return 'week'
+    }
+  })
+  const setApptView = (v) => {
+    setApptViewState(v)
+    try {
+      sessionStorage.setItem(APPT_VIEW_KEY, v)
+    } catch {
+      // Only a convenience.
+    }
+  }
   const [staged, setStaged] = useDayStore('shipping-staged')
   const [calls, setCalls] = useDayStore('shipping-calls')
   // The clerk's order for the line-up (entry ids), for today.
@@ -239,7 +257,9 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
   const call = (id) => setCalls((items) => ({ ...items, [id]: Date.now() }))
 
   // The line-up for the docks and when each busy dock should be free (shipping/lineup.jsx).
-  const line = lineUp(entries, lineStore.order)
+  // Move up is switched off for now (it confused people): the line always keeps the usual order, and any
+  // order saved earlier is ignored. Set MOVE_UP to true to bring the button and the saved order back.
+  const line = lineUp(entries, MOVE_UP ? lineStore.order : [])
   const plan = planDocks(entries, line, now)
   const moveUp = (id) => {
     const ids = line.map((e) => e.id)
@@ -281,8 +301,9 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
   const toInspect = atDock.filter((e) => ['inspect', 'failed'].includes(phaseOf(e))).length
   const counts = {
     now: todo.length ? { n: todo.length, bad: anyLate, warn: !anyLate, words: `${plural(todo.length, 'thing')} ${todo.length === 1 ? 'needs' : 'need'} action` } : null,
-    schedule: sched.late ? { n: sched.late, bad: true, words: `${plural(sched.late, 'truck')} late or not here` } : null,
-    docks: { n: `${free} free`, words: `${free} of ${DOCKS.length} docks free` },
+    appointments: sched.late ? { n: sched.late, bad: true, words: `${plural(sched.late, 'truck')} late or not here` } : null,
+    // Only while a dock is free; with every dock busy the badge goes rather than reading "0 free".
+    docks: free ? { n: `${free} free`, words: `${free} of ${DOCKS.length} docks free` } : null,
   }
 
   const view = (id) => setViewingId(id)
@@ -318,14 +339,14 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
     ? sched.line
     : schedDay > today
       ? shownDay.length
-        ? `${plural(shownDay.length, 'truck')} booked for ${dayName(schedDay)}. To book, move or cancel, open Appointments.`
-        : `No bookings for ${dayName(schedDay)} yet. To book a truck, open Appointments.`
+        ? `${plural(shownDay.length, 'truck')} booked for ${dayName(schedDay)}. To book, move or cancel, open the Week calendar.`
+        : `No bookings for ${dayName(schedDay)} yet. To book a truck, open the Week calendar.`
       : scheduleSummary(shownDay, byId, now, dayName(schedDay)).line
   const body = {
     now: (
       <>
         <PageTitle
-          title="Now"
+          title="Live board"
           now={now}
           line={todo.length ? `${plural(todo.length, 'thing')} ${todo.length === 1 ? 'needs' : 'need'} action. The most urgent is first.` : 'No action required right now.'}
         >
@@ -343,23 +364,18 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
           onAssignDock={onAssignDock}
           onOrderReady={onOrderReady}
           onDelayReason={onDelayReason}
-          onOpenSchedule={() => select('schedule')}
+          onOpenSchedule={() => {
+            setSchedDay(today)
+            setApptView('day')
+            select('appointments')
+          }}
           plan={plan}
           picking={picking}
           onCancelPick={() => setPickingId(null)}
-          onMoveUp={moveUp}
+          onMoveUp={MOVE_UP ? moveUp : undefined}
           sampleLoaded={entries.some((e) => e.sample)}
           onFillDocks={onFillDocks}
         />
-      </>
-    ),
-    schedule: (
-      <>
-        <PageTitle title={isToday ? "Today's schedule" : `Schedule for ${dayName(schedDay)}`} now={now} line={schedLine}>
-          {find}
-        </PageTitle>
-        <DayPicker day={schedDay} today={today} onChange={setSchedDay} />
-        <ScheduleSection key={schedDay} schedule={shownDay} entries={entries} now={now} onStage={markStaged} onView={view} isToday={isToday} />
       </>
     ),
     docks: (
@@ -400,13 +416,36 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
         <PageTitle
           title="Appointments"
           now={now}
-          line={(() => {
-            const ahead = appointments.filter((a) => a.day > today && a.day <= shiftDate(today, 7)).length
-            const tomorrow = appointments.filter((a) => a.day === shiftDate(today, 1)).length
-            return `Book pickups for the coming days, then move or cancel them here. ${plural(ahead, 'truck')} booked for the next 7 days${tomorrow ? `, ${tomorrow} of them tomorrow` : ''}.`
-          })()}
+          line={
+            apptView === 'day'
+              ? schedLine
+              : (() => {
+                  const ahead = appointments.filter((a) => a.day > today && a.day <= shiftDate(today, 7)).length
+                  const tomorrow = appointments.filter((a) => a.day === shiftDate(today, 1)).length
+                  return `Book pickups for the coming days, then move or cancel them here. ${plural(ahead, 'truck')} booked for the next 7 days${tomorrow ? `, ${tomorrow} of them tomorrow` : ''}.`
+                })()
+          }
+        >
+          {find}
+        </PageTitle>
+        <SubTabs
+          label="Appointments views"
+          tabs={[
+            { id: 'week', label: 'Week calendar', icon: 'calendar' },
+            // The badge is today's late trucks, so it shows only while the list is on today.
+            { id: 'day', label: isToday ? "Today's list" : `List for ${dayName(schedDay)}`, icon: 'orders', badge: (isToday && sched.late) || undefined, warn: !!sched.late },
+          ]}
+          value={apptView}
+          onChange={setApptView}
         />
-        <AppointmentsSection appointments={appointments} entries={entries} now={now} onBook={onBook} onMove={onMoveAppt} onCancel={onCancelAppt} />
+        {apptView === 'day' ? (
+          <>
+            <DayPicker day={schedDay} today={today} onChange={setSchedDay} />
+            <ScheduleSection key={schedDay} schedule={shownDay} entries={entries} now={now} onStage={markStaged} onView={view} isToday={isToday} />
+          </>
+        ) : (
+          <AppointmentsSection appointments={appointments} todayBookings={day} entries={entries} now={now} onBook={onBook} onMove={onMoveAppt} onCancel={onCancelAppt} />
+        )}
       </>
     ),
     records: (
@@ -428,11 +467,10 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
   }[section]
 
   return (
-    <div className="grid gap-5">
-      {/* Today in brief, above the sidebar and the page. It gets the Now page's booking list (with orders
-          marked staged here) and its count of things that need action, so the two say the same. */}
-      <TodayBrief key="brief-shipping" role="shipping" entries={entries} schedule={day} needs={todo.length} />
-    <div ref={top} className="grid scroll-mt-[calc(var(--header-h,114px)+16px)] grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[228px_minmax(0,1fr)] lg:gap-7">
+    // One column, up to 1600px wide and centred in the space beside the rail: Today in brief, then the page.
+    // The rail is fixed to the window's edge on wide screens (out of the flow); on narrow screens it is the
+    // row of chips between the brief and the page.
+    <div ref={top} className="mx-auto grid w-full max-w-[1600px] scroll-mt-[calc(var(--header-h,114px)+16px)] grid-cols-[minmax(0,1fr)] gap-5">
       <EntryDialog
         entry={entries.find((x) => x.id === viewingId) ?? null}
         entries={entries}
@@ -443,11 +481,15 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
         }}
       />
       <OrderHistory entry={entries.find((x) => x.id === historyId) ?? null} onClose={() => setHistoryId(null)} />
+      {/* Today in brief gets the Live board's booking list (with orders marked staged here) and its count of
+          things that need action, so the two say the same. */}
+      <div className="min-w-0">
+        <TodayBrief key="brief-shipping" role="shipping" entries={entries} schedule={day} needs={todo.length} />
+      </div>
       <Sidebar section={section} onSelect={select} counts={counts} />
       <div key={section} className="grid min-w-0 animate-fade content-start gap-5">
         {body}
       </div>
-    </div>
     </div>
   )
 }

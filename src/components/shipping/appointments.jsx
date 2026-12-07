@@ -223,7 +223,7 @@ function BookForm({ list, days, when, setWhen, onBook, now }) {
         {ready ? `Book · ${whenWords(when)}` : 'Book this truck'}
       </button>
       {missing.length > 0 && <p className="text-[13px] text-muted">Still needed: {missing.join(', ')}.</p>}
-      <p className="rounded-xl bg-signal-tint px-3 py-2.5 text-[13px] text-muted">On the day, the booking shows on Now and Today's schedule. When the truck checks in with this Order No, it counts as arrived.</p>
+      <p className="rounded-xl bg-signal-tint px-3 py-2.5 text-[13px] text-muted">On the day, the booking shows on the Live board and in the day's list. When the truck checks in with this Order No, it counts as arrived.</p>
     </form>
   )
 }
@@ -235,7 +235,7 @@ function BookingPanel({ a, list, days, entries, now, onMove, onCancel, onClose }
   const past = msOf(a) < now
   const [when, setWhen] = useState({ day: a.day, hour: hourOfTime(a.time), min: a.time.slice(3) })
   const changed = when.day !== a.day || when.hour == null || timeOf(when) !== a.time
-  const canMove = !arrived && !past
+  const canMove = !arrived && !past && !a.readOnly
   return (
     <div className="grid gap-4 p-4">
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[14px]">
@@ -263,8 +263,10 @@ function BookingPanel({ a, list, days, entries, now, onMove, onCancel, onClose }
           <Icon name="done" size={16} className="mt-0.5 shrink-0" />
           Arrived: trailer {arrived.trailerNumber || '—'} checked in at {clock12(arrived.timeIn)}. It can't be moved now.
         </p>
+      ) : a.readOnly ? (
+        <p className="rounded-xl bg-signal-tint px-3 py-2.5 text-[13px] text-muted">This booking is on today's schedule but wasn't made in Appointments, so it can't be moved or cancelled here.</p>
       ) : past ? (
-        <p className="rounded-xl bg-signal-tint px-3 py-2.5 text-[13px] text-muted">This booked time has passed, so it can't be moved. It shows on Now until the truck arrives or is a no-show.</p>
+        <p className="rounded-xl bg-signal-tint px-3 py-2.5 text-[13px] text-muted">This booked time has passed, so it can't be moved. It shows on the Live board until the truck arrives or is a no-show.</p>
       ) : (
         <>
           <h4 className="font-display text-[15px] font-bold">Move to</h4>
@@ -295,8 +297,15 @@ function BookingPanel({ a, list, days, entries, now, onMove, onCancel, onClose }
   )
 }
 
-export function AppointmentsSection({ appointments, entries, now, onBook, onMove, onCancel }) {
+// `todayBookings`: today's whole list (the same one Today's list and Now use). Its bookings that weren't
+// made here (the day's own schedule) show in today's column too, so the counts agree; they open their
+// details only, since they can't be moved or cancelled here.
+export function AppointmentsSection({ appointments: own, todayBookings = [], entries, now, onBook, onMove, onCancel }) {
   const today = dayKey(new Date(now))
+  const fromSchedule = todayBookings
+    .filter((b) => !b.appointment)
+    .map((b) => ({ id: b.id, day: today, time: b.time, orderNo: b.orderNo, carrier: b.carrier, customer: b.customer, kind: b.kind, pallets: b.pallets, readOnly: true }))
+  const appointments = [...own, ...fromSchedule]
   // The week that opens first: this one, or next week on a Sunday (closed).
   const home = weekStart(isOpenDay(today) ? today : shiftDate(today, 1))
   const [week, setWeek] = useState(home)
@@ -387,10 +396,9 @@ export function AppointmentsSection({ appointments, entries, now, onBook, onMove
                 const n = perDay[i]
                 return (
                   <div key={d} className={'border-b border-l border-hair px-2 py-2 ' + (d === today ? 'bg-signal-tint' : '')}>
-                    <b className="block text-[14px] whitespace-nowrap">
-                      {dayLabel(d)}
-                      {d === today && <span className="ml-1.5 text-[12px] font-semibold text-signal">Today</span>}
-                    </b>
+                    {/* Today's pill has its own line, so it never spills into the next day's column. */}
+                    {d === today && <span className="mb-0.5 inline-block rounded-full bg-signal px-2 py-px text-[11px] font-bold text-signal-ink">Today</span>}
+                    <b className="block truncate text-[14px]">{dayLabel(d)}</b>
                     <span className="text-muted">{shut ? 'Closed' : `${n} of ${SLOTS_PER_DAY} booked`}</span>
                     {!shut && (
                       <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-field" aria-hidden="true">
@@ -457,7 +465,7 @@ export function AppointmentsSection({ appointments, entries, now, onBook, onMove
           </div>
         </section>
 
-        <aside ref={panel} aria-labelledby="appt-panel" className={ui.card + ' scroll-mt-[calc(var(--header-h,114px)+16px)] overflow-hidden xl:sticky xl:top-[calc(var(--header-h,114px)+20px)]'}>
+        <aside ref={panel} aria-labelledby="appt-panel" className={ui.card + ' scroll-mt-[calc(var(--header-h,114px)+20px)] overflow-hidden xl:sticky xl:top-[calc(var(--header-h,114px)+20px)]'}>
           <div className="flex items-center gap-3 bg-signal-tint px-4 py-3">
             <span className="grid size-9 place-items-center rounded-[10px] bg-panel text-signal shadow-card" aria-hidden="true">
               <Icon name={open ? 'calendar' : 'calendarCheck'} size={19} />

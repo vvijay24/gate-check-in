@@ -352,7 +352,7 @@ const CARDS = [
     targetText: 'Share of all charges',
     dive: 'dispute',
     desc: "Waiting charges where the delay was the carrier's: trailer not pre-cooled, trailer failed its check, or a driver or carrier issue.",
-    how: "Charges above $0 on trucks whose delay reason is on the carrier's side. Reasons are picked by Shipping on the Now page.",
+    how: "Charges above $0 on trucks whose delay reason is on the carrier's side. Reasons are picked by Shipping on the Live board.",
   },
 ]
 

@@ -404,7 +404,7 @@ export function ComingUp({ schedule, now, onStage, onOpenSchedule }) {
           Coming up
         </h3>
         <button type="button" onClick={onOpenSchedule} className={ui.btnGhost + ' -mr-3 text-[14px]'}>
-          Full schedule
+          All of today's bookings
           <Icon name="chevron" size={16} />
         </button>
       </div>

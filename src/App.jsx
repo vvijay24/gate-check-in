@@ -451,8 +451,17 @@ export default function App() {
         </nav>
       </header>
 
-      {/* Insights uses the full width beside its fixed rail; the other tabs stay centered. */}
-      <main className={tab === 'insights' ? 'space-y-5 px-4 py-5 sm:px-5 lg:px-6 lg:py-6' : 'mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-5'}>
+      {/* Insights and Shipping use the width beside their rails, which are fixed to the window's left edge
+          (Shipping's is 220px; its content caps at 1600px inside ShippingPage). The other tabs stay centered. */}
+      <main
+        className={
+          tab === 'insights'
+            ? 'space-y-5 px-4 py-5 sm:px-5 lg:px-6 lg:py-6'
+            : tab === 'shipping'
+              ? 'space-y-6 px-4 py-6 sm:px-5 lg:pr-8 lg:pl-[calc(220px+32px)]'
+              : 'mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-5'
+        }
+      >
         {storageError && (
           <div role="alert" className="no-print flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-5 py-4 font-semibold text-danger shadow-card">
             <Icon name="warning" className="mt-0.5" />

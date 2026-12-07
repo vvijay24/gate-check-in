@@ -407,18 +407,20 @@ export default function TodayBrief({ role, entries, schedule, needs }) {
           className={
             'grid grid-cols-2 gap-x-4 gap-y-2 md:col-span-3 md:row-start-2 ' +
             (long
-              ? 'border-t border-hair pt-3 sm:grid-cols-3 md:grid-cols-5 md:gap-y-3 xl:flex xl:flex-nowrap xl:gap-0 xl:divide-x xl:divide-hair'
+              ? // One row from 1440px; below that a grid with room for each one-line note (4, then 5 across).
+                'border-t border-hair pt-3 sm:grid-cols-3 md:grid-cols-4 md:gap-y-3 xl:grid-cols-5 min-[1440px]:flex min-[1440px]:flex-nowrap min-[1440px]:gap-0 min-[1440px]:divide-x min-[1440px]:divide-hair'
               : 'md:flex md:flex-wrap md:gap-0 md:divide-x md:divide-hair xl:col-span-1 xl:col-start-3 xl:row-start-1')
           }
         >
           {brief.nums.map((x) => (
-            <div key={x.label} className={'min-w-0 ' + (long ? 'xl:px-3.5 xl:first:pl-0' : 'md:px-4 md:first:pl-0 xl:first:pl-4')}>
+            <div key={x.label} className={'min-w-0 ' + (long ? 'min-[1440px]:px-3.5 min-[1440px]:first:pl-0' :'md:px-4 md:first:pl-0 xl:first:pl-4')}>
               <dt className="text-[12px] font-semibold whitespace-nowrap text-muted">{x.label}</dt>
               <dd className={'font-body text-[22px] leading-tight font-bold whitespace-nowrap tabular-nums ' + (TONE[x.tone] ?? 'text-ink')}>
                 {x.value}
                 {x.spark && <Spark hours={x.spark} />}
               </dd>
-              {x.note && <dd className={'text-[12px] leading-tight ' + (TONE[x.tone] ?? 'text-muted')}>{x.note}</dd>}
+              {/* One line: a note never breaks mid-phrase ("no- / show"); the row makes room instead. */}
+              {x.note && <dd className={'text-[12px] leading-tight whitespace-nowrap ' + (TONE[x.tone] ?? 'text-muted')}>{x.note}</dd>}
             </div>
           ))}
         </dl>
@@ -459,7 +461,7 @@ export default function TodayBrief({ role, entries, schedule, needs }) {
             <h3 className="font-display text-[15px] font-semibold">{needs ? 'What to do first' : 'What to do'}</h3>
             {needs > 0 && (
               <p className="text-[13px] text-muted">
-                All {count(needs, 'thing')} {needs === 1 ? 'is' : 'are'} listed under Action required on the Now page. Start with these.
+                All {count(needs, 'thing')} {needs === 1 ? 'is' : 'are'} listed under Action required on the Live board. Start with these.
               </p>
             )}
             {n ? (
