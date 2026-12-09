@@ -166,7 +166,7 @@ function Appointments({ schedule, byId, now, onStage, onView, isToday }) {
   const shownAll = rows.filter((r) => FILTERS.find((f) => f.id === filter).test(r.a, r.s))
   const shown = all ? shownAll : shownAll.slice(0, 8)
   return (
-    <Card icon="calendar" title="Appointments" sub="Every booking today, earliest first">
+    <Card icon="calendar" title="Bookings" sub={isToday ? 'Every booking today, earliest first' : 'Every booking that day, earliest first'}>
       <div role="group" aria-label="Show" className="flex flex-wrap gap-2 px-5 pt-4 pb-3">
         {FILTERS.map((f) => {
           const n = rows.filter((r) => f.test(r.a, r.s)).length

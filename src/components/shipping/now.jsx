@@ -15,7 +15,6 @@ import { DETENTION } from '../../turnaround/targets'
 import { dockKey, occupiedDocks } from '../AssignDock'
 import { bookingState } from '../gate/GateHome'
 import { LineUp, estimate } from './lineup'
-import { DaySummary } from './daySummary'
 
 // Shipping → Now: the dock wall (what each bay is doing), "Action required" (one list of what to do, most
 // urgent first), "Coming up" (the next bookings) and "Everyone on site" (folded at the bottom).
@@ -405,7 +404,7 @@ export function ComingUp({ schedule, now, onStage, onOpenSchedule }) {
           Coming up
         </h3>
         <button type="button" onClick={onOpenSchedule} className={ui.btnGhost + ' -mr-3 text-[14px]'}>
-          Full schedule
+          All of today's bookings
           <Icon name="chevron" size={16} />
         </button>
       </div>
@@ -529,7 +528,6 @@ export function EveryoneOnSite({ entries, now, onView }) {
 export function NowSection({ entries, schedule, now, calls, onCall, onStage, onView, onAssignDock, onOrderReady, onDelayReason, onOpenSchedule, rows, plan, picking, onCancelPick, onMoveUp, sampleLoaded, onFillDocks }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
-      <DaySummary entries={entries} schedule={schedule} now={now} />
       <DockWall entries={entries} now={now} plan={plan} picking={picking} onCancelPick={onCancelPick} onView={onView} onAssignDock={onAssignDock} />
       <LineUp entries={entries} plan={plan} now={now} onAssignDock={onAssignDock} onMoveUp={onMoveUp} sampleLoaded={sampleLoaded} onFillDocks={onFillDocks} />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">

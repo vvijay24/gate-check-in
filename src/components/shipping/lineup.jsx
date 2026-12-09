@@ -117,7 +117,8 @@ function LineRow({ r, now, onAssignDock, onMoveUp }) {
             <span className="text-[13px] text-muted tabular-nums">in about {estimate(r.inMin)}</span>
           </span>
         )}
-        {r.n > 1 && (
+        {/* Only when the page passes onMoveUp (switched off for now in ShippingPage). */}
+        {r.n > 1 && onMoveUp && (
           <button type="button" onClick={() => onMoveUp(e.id)} className={ui.btnSmall} aria-label={`Move trailer ${e.trailerNumber} up to number ${r.n - 1}`}>
             <Icon name="moveUp" size={18} />
             Move up

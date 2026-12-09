@@ -2,17 +2,20 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import CheckInForm from './components/CheckInForm'
 import CheckOutPage from './components/CheckOutPage'
 import GuardOnDuty, { GuardStart, recentGuards } from './components/GuardOnDuty'
-import { dayKey } from './time'
+import { clock12, dayKey } from './time'
 import EntryLog from './components/EntryLog'
 import ShippingPage from './components/ShippingPage'
 import { phaseOf } from './components/Dashboard'
 import { DockWork } from './components/dock/DockWork'
 import Messages from './components/Messages'
-// The management Overview; the older truck turnaround overview stays in components/Overview.jsx.
-import Overview from './components/MgmtOverview'
+import TodayBrief from './components/TodayBrief'
+// The Overview: carrier waiting charges (the approved mockup); the older truck turnaround overview stays in components/Overview.jsx.
+import Overview from './components/WaitingOverview'
 import Analytics from './components/Analytics'
 import { addBusyDocks, makeSampleEntries } from './sampleData'
 import { makeSampleSchedule } from './schedule'
+import { APPT_KEY, loadAppointments, makeSampleAppointments } from './appointments'
+import { dayLabel } from './components/shipping/appointments'
 import { freshCheckIn } from './gateForm'
 import { GateBar, InPicker, OutPicker, PanelBack, notBookedStart } from './components/gate/GateHome'
 import { reasonById } from './delayReasons'
@@ -128,6 +131,42 @@ export default function App() {
       setStorageError(true)
     }
   }, [entries])
+
+  // Pickups booked ahead in Shipping → Appointments (appointments.js), kept in this browser.
+  const [appointments, setAppointments] = useState(loadAppointments)
+  useEffect(() => {
+    try {
+      localStorage.setItem(APPT_KEY, JSON.stringify(appointments))
+    } catch {
+      // Kept in memory for this session.
+    }
+  }, [appointments])
+  const apptWithUndo = (next, text) => {
+    const before = appointments
+    setAppointments(next)
+    setNotice({
+      text,
+      undo: () => {
+        setAppointments(before)
+        setNotice('Undone')
+      },
+    })
+  }
+  const handleBook = (a) =>
+    apptWithUndo(
+      [...appointments, { ...a, id: `appt-${Date.now().toString(36)}`, bookedAt: Date.now() }],
+      `${a.orderNo} booked for ${a.carrier === 'Pickup' ? a.customer : a.carrier} · ${dayLabel(a.day)}, ${clock12(a.time)}`,
+    )
+  const handleMoveAppt = (a, day, time) =>
+    apptWithUndo(
+      appointments.map((x) => (x.id === a.id ? { ...x, day, time } : x)),
+      `${a.orderNo} moved to ${dayLabel(day)}, ${clock12(time)}`,
+    )
+  const handleCancelAppt = (a) =>
+    apptWithUndo(
+      appointments.filter((x) => x.id !== a.id),
+      `Booking for ${a.orderNo} on ${dayLabel(a.day)} cancelled`,
+    )
 
   // A notice is a string, or { text, undo } for a one-tap action that can be taken back. With Undo it
   // stays 8 seconds, otherwise 3.
@@ -323,11 +362,26 @@ export default function App() {
   const badgeWords = { docks: 'to inspect or release', gate: 'released to the gate' }
 
   // Sample visits are marked `sample: true` and go in by arrival time among the real entries;
-  // loading again replaces the old samples.
+  // loading again replaces the old samples. Trucks typed in by hand that are still on site from before
+  // today (test check-ins never checked out) are cleared too, so they don't show days on site.
   const handleLoadSample = () => {
     const samples = makeSampleEntries()
-    setEntries((list) => [...samples, ...list.filter((e) => !e.sample)].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)))
-    setNotice(`Loaded ${samples.length} sample visits from the last month`)
+    const day = dayKey(new Date())
+    const stale = (e) => !e.sample && !e.timeOut && e.dateIn < day
+    const old = entries.filter(stale).length
+    setEntries((list) => [...samples, ...list.filter((e) => !e.sample && !stale(e))].sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)))
+    // Sample bookings for the next two weeks; bookings made by hand stay (a sample one whose Order No
+    // was booked by hand is left out).
+    const sampleAppts = makeSampleAppointments()
+    setAppointments((list) => {
+      const own = list.filter((a) => !a.sample)
+      const taken = new Set(own.map((a) => a.orderNo))
+      return [...own, ...sampleAppts.filter((a) => !taken.has(a.orderNo))]
+    })
+    setNotice(
+      `Loaded ${samples.length} sample visits from the last month and ${sampleAppts.length} sample bookings for the next two weeks` +
+        (old ? `. Removed ${old} ${old === 1 ? 'truck' : 'trucks'} still on site from before today` : ''),
+    )
   }
   // SAMPLE: every dock busy and a few trucks waiting for one, to show Shipping's line-up.
   const handleFillDocks = () => {
@@ -337,7 +391,8 @@ export default function App() {
   }
   const handleRemoveSample = () => {
     setEntries((list) => list.filter((e) => !e.sample))
-    setNotice('Removed the sample visits')
+    setAppointments((list) => list.filter((a) => !a.sample))
+    setNotice('Removed the sample visits and sample bookings')
   }
   const sampleCount = entries.filter((e) => e.sample).length
 
@@ -396,8 +451,21 @@ export default function App() {
         </nav>
       </header>
 
-      {/* Insights uses the full width beside its fixed rail; the other tabs stay centered. */}
-      <main className={tab === 'insights' ? 'space-y-5 px-4 py-5 sm:px-5 lg:px-6 lg:py-6' : 'mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-5'}>
+      {/* Insights and Shipping use the width beside their rails, which are fixed to the window's left edge
+          (Shipping's is 220px; its content caps at 1600px inside ShippingPage). The Overview runs
+          edge to edge with its own navy menu on the left; it sets its own width.
+          The other tabs stay centered. */}
+      <main
+        className={
+          tab === 'insights'
+            ? 'space-y-5 px-4 py-5 sm:px-5 lg:px-6 lg:py-6'
+            : tab === 'shipping'
+              ? 'space-y-6 px-4 py-6 sm:px-5 lg:pr-8 lg:pl-[calc(220px+32px)]'
+              : tab === 'analytics'
+                ? ''
+                : 'mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-5'
+        }
+      >
         {storageError && (
           <div role="alert" className="no-print flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-soft px-5 py-4 font-semibold text-danger shadow-card">
             <Icon name="warning" className="mt-0.5" />
@@ -487,7 +555,8 @@ export default function App() {
             </div>
           </div>
         ) : tab === 'docks' ? (
-          <div role="tabpanel" id="panel-docks" aria-labelledby="tab-docks">
+          <div role="tabpanel" id="panel-docks" aria-labelledby="tab-docks" className="grid gap-5">
+            <TodayBrief key="brief-dock" role="dock" entries={entries} schedule={schedule} />
             <DockWork
               entries={entries}
               onEdit={handleEdit}
@@ -502,6 +571,7 @@ export default function App() {
           <div role="tabpanel" id="panel-analytics" aria-labelledby="tab-analytics">
             <Overview
               entries={entries}
+              schedule={schedule}
               onReplayDay={openReplay}
               sampleCount={sampleCount}
               onLoadSample={handleLoadSample}
@@ -530,6 +600,10 @@ export default function App() {
               replayRequest={replayRequest}
               onReplayHandled={() => setReplayRequest(null)}
               schedule={schedule}
+              appointments={appointments}
+              onBook={handleBook}
+              onMoveAppt={handleMoveAppt}
+              onCancelAppt={handleCancelAppt}
               onEdit={handleEdit}
               onUpdateEntry={handleShippingEdit}
               onCheckOut={handleCheckOut}

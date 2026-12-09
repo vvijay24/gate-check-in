@@ -472,7 +472,7 @@ export default function EntryLog({ entries, onEdit, onCheckOut, onDelete, onAssi
                       )
                     ) : (
                       onPickDock ? (
-                        <button type="button" onClick={() => onPickDock(e.id)} className={ui.btnSmall} aria-label={`Assign a dock to trailer ${e.trailerNumber} on Now`}>
+                        <button type="button" onClick={() => onPickDock(e.id)} className={ui.btnSmall} aria-label={`Assign a dock to trailer ${e.trailerNumber} on the Live board`}>
                           <Icon name="dock" size={18} />
                           Assign dock
                         </button>
