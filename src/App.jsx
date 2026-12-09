@@ -10,7 +10,7 @@ import { DockWork } from './components/dock/DockWork'
 import Messages from './components/Messages'
 import TodayBrief from './components/TodayBrief'
 // The management Overview; the older truck turnaround overview stays in components/Overview.jsx.
-import Overview from './components/MgmtOverview'
+import Overview from './components/OverviewDashboard'
 import Analytics from './components/Analytics'
 import { addBusyDocks, makeSampleEntries } from './sampleData'
 import { makeSampleSchedule } from './schedule'
@@ -452,14 +452,18 @@ export default function App() {
       </header>
 
       {/* Insights and Shipping use the width beside their rails, which are fixed to the window's left edge
-          (Shipping's is 220px; its content caps at 1600px inside ShippingPage). The other tabs stay centered. */}
+          (Shipping's is 220px; its content caps at 1600px inside ShippingPage). The Overview dashboard runs
+          edge to edge, so its Day/Night and Black-and-White looks cover the whole page; it sets its own width.
+          The other tabs stay centered. */}
       <main
         className={
           tab === 'insights'
             ? 'space-y-5 px-4 py-5 sm:px-5 lg:px-6 lg:py-6'
             : tab === 'shipping'
               ? 'space-y-6 px-4 py-6 sm:px-5 lg:pr-8 lg:pl-[calc(220px+32px)]'
-              : 'mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-5'
+              : tab === 'analytics'
+                ? ''
+                : 'mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-5'
         }
       >
         {storageError && (
