@@ -57,20 +57,6 @@ import {
   Users,
   Warehouse,
   X,
-  Sun,
-  Moon,
-  Play,
-  Pause,
-  SlidersHorizontal,
-  Contrast,
-  SkipForward,
-  SkipBack,
-  Radar,
-  HeartHandshake,
-  Lightbulb,
-  ArrowRight,
-  ArrowLeftRight,
-  ChevronLeft,
 } from 'lucide-react'
 
 // One icon per meaning, so the same thing looks the same everywhere. Icons sit beside a word and are
@@ -138,21 +124,6 @@ export const ICONS = {
   packageCheck: PackageCheck,
   coins: Coins,
   scale: Scale,
-  // Overview dashboard: display modes, the tour, filters and section icons
-  day: Sun,
-  night: Moon,
-  play: Play,
-  pause: Pause,
-  filters: SlidersHorizontal,
-  contrast: Contrast,
-  next: SkipForward,
-  back: SkipBack,
-  realtime: Radar,
-  satisfaction: HeartHandshake,
-  compare: ArrowLeftRight,
-  chevronLeft: ChevronLeft,
-  idea: Lightbulb,
-  arrowRight: ArrowRight,
 }
 
 export function Icon({ name, size = 20, className = '' }) {
