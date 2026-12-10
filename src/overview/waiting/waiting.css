@@ -65,6 +65,11 @@
 .wo .asof{color:var(--muted);font-size:13px;font-weight:700;display:inline-flex;align-items:center;border:1px solid var(--hair);background:var(--card);border-radius:999px;padding:6px 12px;box-shadow:var(--shadow)}
 .wo .swatch-live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#2FB36B;margin-right:8px;box-shadow:0 0 0 3px rgba(47,179,107,.22)}
 /* chips */
+.wo .rstrip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;margin:8px 0 6px;padding:12px 16px;border-radius:14px;background:var(--card);border:1px solid var(--hair);border-left:4px solid var(--blue);box-shadow:var(--shadow);font-size:14px;line-height:1.45}
+.wo .rstrip .rs-h{font-size:15.5px}.wo .rstrip .rs-fix{color:var(--muted)}.wo .rstrip .ghostbtn{margin-left:auto}
+.wo .wk{width:100%;border-collapse:collapse;font-size:13.5px}.wo .wk th,.wo .wk td{padding:6px 8px;border-bottom:1px solid var(--hair);text-align:right;white-space:nowrap}.wo .wk th:first-child,.wo .wk td:first-child{text-align:left}.wo .wk th{font-size:12px;color:var(--muted);font-weight:700}.wo .wk td.sep,.wo .wk th.sep{border-left:2px solid var(--hair)}
+.wo .mb{display:inline-block;width:8px;height:22px;margin-right:6px;vertical-align:-5px;background:var(--grid);border-radius:3px;position:relative;overflow:hidden}.wo .mb i{position:absolute;left:0;right:0;bottom:0;background:var(--blue);border-radius:3px}.wo .mb i.bad{background:var(--bad)}.wo .wk .dimrow td{opacity:.45}
+.wo .where{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px 28px}.wo .where h4{margin:0 0 2px;font-size:13.5px}
 .wo .chipbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 4px;min-height:36px}
 .wo .chipbar .lbl{color:var(--muted);font-size:13px;font-weight:700;margin-right:2px}
 .wo .chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 6px 0 12px;border-radius:999px;border:1px solid var(--hair);background:var(--card);box-shadow:var(--shadow);font-size:14px;font-weight:500;animation:wo-fade .25s both}
@@ -96,6 +101,8 @@
 .wo .delta.good{background:var(--good-soft);color:var(--good)}
 .wo .delta.bad{background:var(--bad-soft);color:var(--bad)}
 .wo .delta.flat{background:var(--field);color:var(--muted)}
+.wo .payback{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 14px;margin:8px 0 4px;padding:12px;border:1px dashed var(--hair);border-radius:12px}.wo .payback .pb-h{grid-column:1/-1;margin:0;font-size:13.5px;color:var(--muted)}.wo .payback label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)}.wo .payback input{width:100%;min-height:38px;border:1px solid var(--hair);border-radius:8px;padding:0 8px;font:600 15px "DM Sans";color:var(--ink);background:var(--field)}.wo .payback label span{display:flex;align-items:center;gap:6px}
+@media (max-width:560px){.wo .payback{grid-template-columns:1fr}}
 .wo .kpi-target{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:10px}
 .wo .meter{height:6px;border-radius:6px;background:var(--grid);margin-top:4px;overflow:hidden}
 .wo .meter i{display:block;height:100%;border-radius:6px;background:var(--good);transform-origin:left;animation:wo-growX .9s cubic-bezier(.2,.8,.2,1) both}
@@ -124,6 +131,8 @@
 .wo .hico{width:32px;height:32px;border-radius:10px;background:var(--card);border:1px solid var(--hair);display:grid;place-items:center;color:var(--hdr1);flex:0 0 auto}
 :root[data-theme="dark"] .wo .hico{color:var(--ink)}
 .wo .card-sub{margin:10px 18px 0!important}
+.wo .nb{display:inline-block;font:800 10px/1 "DM Sans";letter-spacing:.06em;text-transform:uppercase;padding:3px 7px;border-radius:999px;margin:0 6px 0 0;vertical-align:2px}.wo .nb.new{background:#DCEEFF;color:#0B4A8B}.wo .nb.fixed{background:#FFF0C7;color:#7A4B00}
+:root[data-theme="dark"] .wo .nb.new{background:#163A63;color:#CFE6FF}:root[data-theme="dark"] .wo .nb.fixed{background:#4A3A10;color:#FFE2A0}
 .wo .qtag{display:inline-block;font:700 11px/1 "DM Sans";letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 .wo .sub{margin:5px 0 0;color:var(--muted);font-size:13.5px}
 .wo .tools{display:flex;gap:4px;flex:0 0 auto}
@@ -148,11 +157,12 @@
 .wo tr.click{cursor:pointer;transition:background .15s}
 .wo tr.click:hover{background:var(--field)}
 .wo .linkbtn{border:0;background:none;padding:2px 4px;border-radius:6px;font-weight:700;color:var(--blue);text-decoration:underline;text-underline-offset:2px}
-.wo .t-bad{color:var(--bad);font-weight:700}
+.wo .t-bad{color:var(--bad);font-weight:700}.wo .t-good{color:var(--good);font-weight:700}
 .wo .pill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:700;background:var(--field)}
 .wo .pill.us{background:color-mix(in srgb,var(--blue) 16%,var(--card))}
 .wo .pill.carrier{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--gold) 34%,var(--card)) 0 5px,color-mix(in srgb,var(--gold) 12%,var(--card)) 5px 9px)}
 /* Whose side: ours = solid blue (to fix), carrier's = striped gold (to dispute), no reason = grey hatch. */
+.wo .steprow .who{font-size:12px;color:var(--muted);font-weight:500}
 .wo .m-carrier{fill:url(#stripe-gold)}.wo .m-none{fill:url(#hatch-grey)}
 .wo .pt-gold-soft{fill:color-mix(in srgb,var(--gold) 36%,var(--card))}.wo .pt-gold{fill:var(--gold)}
 .wo .pt-grey-soft{fill:color-mix(in srgb,var(--ghost) 30%,var(--card))}.wo .pt-grey{fill:var(--ghost)}
@@ -353,6 +363,7 @@
 :root:not([data-theme="light"]) .wo .spark i{background:color-mix(in srgb,var(--ink) 55%,transparent)}
 :root:not([data-theme="light"]) .wo .ichip{color:var(--ink)}
 :root:not([data-theme="light"]) .wo .hico{color:var(--ink)}
+:root:not([data-theme="light"]) .wo .nb.new{background:#163A63;color:#CFE6FF}:root:not([data-theme="light"]) .wo .nb.fixed{background:#4A3A10;color:#FFE2A0}
 :root:not([data-theme="light"]) .wo .seg[aria-pressed="true"]{color:#0A1222}
 :root:not([data-theme="light"]) .wo .btnp{color:#0A1222}
 :root:not([data-theme="light"]) .wo .tbtn.p{color:#0A1222}
@@ -361,4 +372,6 @@
 /* Not part of the mockup: no replay of the animations when the page refreshes itself every minute. */
 .wo.quiet *, .wo.quiet *::before, .wo.quiet *::after { animation: none !important; }
 .wo.quiet .g-draw { stroke-dashoffset: 0; }
+/* The mockup's "fixed" date chip shares a name with Tailwind's .fixed (position: fixed). */
+.wo .chip.fixed { position: static; }
 .wo .health .samp { margin-top: 8px; border: 0; background: none; padding: 0; color: var(--blue); font-weight: 700; font-size: 12.5px; text-decoration: underline; text-underline-offset: 2px; }
