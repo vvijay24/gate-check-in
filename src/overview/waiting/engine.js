@@ -6,7 +6,7 @@
 /* eslint-disable */
 import './waiting.css'
 
-const MARKUP = "<div class=\"wo\"><svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-hidden=\"true\">\n  <defs>\n    <pattern id=\"hatch\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect width=\"6\" height=\"6\" fill=\"#fff\"/><rect width=\"3\" height=\"6\" fill=\"#000\"/></pattern>\n    <pattern id=\"hatch-light\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(135)\"><rect width=\"6\" height=\"6\" fill=\"#ddd\"/><rect width=\"1.6\" height=\"6\" fill=\"#444\"/></pattern>\n    <pattern id=\"stripe-gold\" width=\"7\" height=\"7\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect width=\"7\" height=\"7\" class=\"pt-gold-soft\"/><rect width=\"2.6\" height=\"7\" class=\"pt-gold\"/></pattern>\n    <pattern id=\"hatch-grey\" width=\"5\" height=\"5\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(135)\"><rect width=\"5\" height=\"5\" class=\"pt-grey-soft\"/><rect width=\"1.4\" height=\"5\" class=\"pt-grey\"/></pattern>\n    <pattern id=\"dots\" width=\"5\" height=\"5\" patternUnits=\"userSpaceOnUse\"><rect width=\"5\" height=\"5\" fill=\"#ccc\"/><circle cx=\"2.5\" cy=\"2.5\" r=\"1.2\" fill=\"#333\"/></pattern>\n  </defs>\n</svg>\n\n<div class=\"app\">\n<nav class=\"rail\" aria-label=\"Dashboard menu\">\n  <div class=\"rail-brand\"><div class=\"brand-chip\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z\"/><path d=\"M6 18h12\"/><path d=\"M6 14h12\"/><rect width=\"12\" height=\"12\" x=\"6\" y=\"10\"/></svg></div><div><b>Gate &amp; Yard</b><small>Poultry plant</small></div></div>\n  <p class=\"rail-h\">Pages</p>\n  <div class=\"tabs\" role=\"tablist\" id=\"tabs\" aria-label=\"Dashboard pages\" aria-orientation=\"vertical\"></div>\n  <div class=\"rail-sec\">\n    <button class=\"rbtn\" id=\"openFilters\" aria-controls=\"side\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\"><polygon points=\"22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3\"/></svg>Filters<b class=\"n\" id=\"railN\" hidden>0</b></button>\n    <button class=\"rbtn\" id=\"tourBtn\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><polygon points=\"6 3 20 12 6 21 6 3\"/></svg>Auto tour</button>\n    <button class=\"rbtn\" id=\"bwBtn\" aria-pressed=\"false\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 18a6 6 0 0 0 0-12v12z\" fill=\"currentColor\"/></svg>Black &amp; white</button>\n    <div class=\"rbtn night\"><span>Night mode</span><button class=\"toggle\" id=\"themeBtn\" role=\"switch\" aria-checked=\"false\" aria-label=\"Night mode\"><i id=\"themeIco\"></i></button></div>\n  </div>\n  <div class=\"health\" id=\"health\" aria-label=\"Data checks\"></div>\n</nav>\n<div class=\"maincol\">\n<div class=\"side-edge\" id=\"edge\" aria-hidden=\"true\"></div>\n<aside class=\"side\" id=\"side\" aria-label=\"Filters\">\n  <div class=\"side-in\">\n    <div class=\"side-h\">\n      <h2>Filters</h2>\n      <button class=\"ibtn\" id=\"pin\" aria-pressed=\"false\" title=\"Keep the filters open\" aria-label=\"Keep the filters open\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"22\"/><path d=\"M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z\"/></svg></button>\n      <button class=\"ibtn\" id=\"sideClose\" aria-label=\"Close filters\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button>\n    </div>\n    <p class=\"side-note\">Changes apply right away. The panel hides itself when you move away. Tap the pin to keep it open.</p>\n    <div class=\"side-scope\" id=\"sideScope\"></div>\n    <section id=\"fDates\">\n      <h4>Dates</h4>\n      <div class=\"presets\" id=\"presets\"></div>\n      <div class=\"dates\">\n        <label>From<input type=\"date\" id=\"from\"></label>\n        <label>To<input type=\"date\" id=\"to\"></label>\n      </div>\n    </section>\n    <div id=\"fDyn\"></div>\n    <button class=\"ghostbtn\" id=\"clearAll\">Clear all filters</button>\n  </div>\n  <button class=\"side-handle\" id=\"handle\" aria-controls=\"side\" aria-expanded=\"false\"><span>Filters</span><b class=\"n\" id=\"handleN\" hidden>0</b></button>\n</aside>\n\n<main class=\"wrap\">\n  <div class=\"top\">\n    <div class=\"ttl\"><span class=\"bigchip\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/></svg></span>\n      <div><h1>Poultry plant overview</h1><p class=\"crumb\" id=\"crumb\"></p></div></div>\n    <span class=\"asof\"><span class=\"swatch-live\"></span><span id=\"asof\"></span></span>\n  </div>\n  <div class=\"chipbar\" id=\"chips\" aria-live=\"polite\"></div>\n  <section class=\"kpis\" id=\"kpis\" aria-label=\"Headline numbers\"></section>\n  <section id=\"panel\" role=\"tabpanel\"></section>\n</main>\n</div>\n</div>\n\n<aside class=\"drawer\" id=\"drawer\" role=\"dialog\" aria-modal=\"false\" aria-labelledby=\"drawerTitle\">\n  <div class=\"drawer-h\"><div style=\"flex:1\"><span class=\"qtag\" id=\"drawerTag\">Truck</span><h2 id=\"drawerTitle\"></h2></div><button class=\"ibtn\" id=\"drawerClose\" aria-label=\"Close\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div>\n  <div class=\"drawer-b\" id=\"drawerBody\"></div>\n</aside>\n\n<dialog id=\"big\" aria-labelledby=\"bigTitle\"><div class=\"dlg-in\" id=\"bigIn\"></div></dialog>\n<div id=\"tip\" role=\"tooltip\"></div>\n<div id=\"ring\"></div>\n<div id=\"bubble\" role=\"dialog\" aria-live=\"polite\" aria-labelledby=\"bubbleTitle\"></div></div>"
+const MARKUP = "<div class=\"wo\"><svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-hidden=\"true\">\n  <defs>\n    <pattern id=\"hatch\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect width=\"6\" height=\"6\" fill=\"#fff\"/><rect width=\"3\" height=\"6\" fill=\"#000\"/></pattern>\n    <pattern id=\"hatch-light\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(135)\"><rect width=\"6\" height=\"6\" fill=\"#ddd\"/><rect width=\"1.6\" height=\"6\" fill=\"#444\"/></pattern>\n    <pattern id=\"stripe-gold\" width=\"7\" height=\"7\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect width=\"7\" height=\"7\" class=\"pt-gold-soft\"/><rect width=\"2.6\" height=\"7\" class=\"pt-gold\"/></pattern>\n    <pattern id=\"hatch-grey\" width=\"5\" height=\"5\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(135)\"><rect width=\"5\" height=\"5\" class=\"pt-grey-soft\"/><rect width=\"1.4\" height=\"5\" class=\"pt-grey\"/></pattern>\n    <pattern id=\"dots\" width=\"5\" height=\"5\" patternUnits=\"userSpaceOnUse\"><rect width=\"5\" height=\"5\" fill=\"#ccc\"/><circle cx=\"2.5\" cy=\"2.5\" r=\"1.2\" fill=\"#333\"/></pattern>\n  </defs>\n</svg>\n\n<div class=\"app\">\n<nav class=\"rail\" aria-label=\"Dashboard menu\">\n  <div class=\"rail-brand\"><div class=\"brand-chip\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z\"/><path d=\"M6 18h12\"/><path d=\"M6 14h12\"/><rect width=\"12\" height=\"12\" x=\"6\" y=\"10\"/></svg></div><div><b>Gate &amp; Yard</b><small>Poultry plant</small></div></div>\n  <p class=\"rail-h\">Pages</p>\n  <div class=\"tabs\" role=\"tablist\" id=\"tabs\" aria-label=\"Dashboard pages\" aria-orientation=\"vertical\"></div>\n  <div class=\"rail-sec\">\n    <button class=\"rbtn\" id=\"tourBtn\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><polygon points=\"6 3 20 12 6 21 6 3\"/></svg>Auto tour</button>\n    <button class=\"rbtn\" id=\"bwBtn\" aria-pressed=\"false\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 18a6 6 0 0 0 0-12v12z\" fill=\"currentColor\"/></svg>Black &amp; white</button>\n    <div class=\"rbtn night\"><span>Night mode</span><button class=\"toggle\" id=\"themeBtn\" role=\"switch\" aria-checked=\"false\" aria-label=\"Night mode\"><i id=\"themeIco\"></i></button></div>\n  </div>\n  <div class=\"health\" id=\"health\" aria-label=\"Data checks\"></div>\n</nav>\n<div class=\"maincol\">\n<div class=\"side-edge\" id=\"edge\" aria-hidden=\"true\"></div>\n<aside class=\"side\" id=\"side\" aria-label=\"Filters\">\n  <div class=\"side-in\">\n    <div class=\"side-h\">\n      <h2>Filters</h2>\n      <button class=\"ibtn\" id=\"pin\" aria-pressed=\"false\" title=\"Keep the filters open\" aria-label=\"Keep the filters open\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"22\"/><path d=\"M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z\"/></svg></button>\n      <button class=\"ibtn\" id=\"sideClose\" aria-label=\"Close filters\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button>\n    </div>\n    <p class=\"side-note\">Changes apply right away. The panel hides itself when you move away. Tap the pin to keep it open.</p>\n    <div class=\"side-scope\" id=\"sideScope\"></div>\n    <section id=\"fDates\">\n      <h4>Dates</h4>\n      <div class=\"presets\" id=\"presets\"></div>\n      <div class=\"dates\">\n        <label>From<input type=\"date\" id=\"from\"></label>\n        <label>To<input type=\"date\" id=\"to\"></label>\n      </div>\n    </section>\n    <div id=\"fDyn\"></div>\n    <button class=\"ghostbtn\" id=\"clearAll\">Clear all filters</button>\n  </div>\n  <button class=\"side-handle\" id=\"handle\" aria-controls=\"side\" aria-expanded=\"false\"><span>Filters</span><b class=\"n\" id=\"handleN\" hidden>0</b></button>\n</aside>\n\n<main class=\"wrap\">\n  <div class=\"top\">\n    <div class=\"ttl\"><span class=\"bigchip\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/></svg></span>\n      <div><h1>Poultry plant overview</h1><p class=\"crumb\" id=\"crumb\"></p></div></div>\n    <span class=\"asof\"><span class=\"swatch-live\"></span><span id=\"asof\"></span></span>\n  </div>\n  <div class=\"chipbar\" id=\"chips\" aria-live=\"polite\"></div>\n  <div class=\"rstrip\" id=\"rstrip\" hidden></div>\n  <section class=\"kpis\" id=\"kpis\" aria-label=\"Headline numbers\"></section>\n  <section id=\"panel\" role=\"tabpanel\"></section>\n</main>\n</div>\n</div>\n\n<aside class=\"drawer\" id=\"drawer\" role=\"dialog\" aria-modal=\"false\" aria-labelledby=\"drawerTitle\">\n  <div class=\"drawer-h\"><div style=\"flex:1\"><span class=\"qtag\" id=\"drawerTag\">Truck</span><h2 id=\"drawerTitle\"></h2></div><button class=\"ibtn\" id=\"drawerClose\" aria-label=\"Close\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div>\n  <div class=\"drawer-b\" id=\"drawerBody\"></div>\n</aside>\n\n<dialog id=\"big\" aria-labelledby=\"bigTitle\"><div class=\"dlg-in\" id=\"bigIn\"></div></dialog>\n<div id=\"tip\" role=\"tooltip\"></div>\n<div id=\"ring\"></div>\n<div id=\"bubble\" role=\"dialog\" aria-live=\"polite\" aria-labelledby=\"bubbleTitle\"></div></div>"
 
 /**
  * Mounts the Overview into host.
@@ -27,6 +27,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
   const DOCK_BAND = [45, 85];
   const REASONS = {
     dock: { label: 'No dock free', owner: 'Shipping', side: 'us', fix: 'Spread bookings out of the busiest hours and hold one dock for trucks close to 2 hours.' },
+    assign: { label: 'Slow dock assignment', owner: 'Shipping', side: 'us', fix: 'A dock stood free while these trucks waited: assign it as soon as the order is ready.' },
     paperwork: { label: 'Paperwork / release', owner: 'Shipping and Gate', side: 'us', fix: 'Print the bill of lading when inspection passes, so the truck reaches the gate within 5 minutes.' },
     order: { label: 'Order not ready', owner: 'Shipping', side: 'us', fix: 'Stage each order before its booked time; check tomorrow’s list at 3 PM.' },
     crew: { label: 'Slow loading / short crew', owner: 'Dock crew', side: 'us', fix: 'Add a loader for the busiest two hours.' },
@@ -35,13 +36,14 @@ export function mountWaitingOverview(host, data, opts = {}) {
     inspection: { label: 'Failed load inspection', owner: 'Dock crew', side: 'us', fix: 'Walk the load checklist with the crew before inspection.' },
     precool: { label: 'Trailer not pre-cooled', owner: 'Carrier', side: 'carrier', fix: 'Dispute the charge; send the carrier the timestamps.' },
     trailer: { label: 'Trailer failed check', owner: 'Carrier', side: 'carrier', fix: 'Dispute the charge; send the carrier the timestamps.' },
-    driver: { label: 'Driver or carrier issue', owner: 'Carrier', side: 'carrier', fix: 'Dispute the charge; send the carrier the timestamps.' },
+    gate: { label: 'Slow gate check-in', owner: 'Gate', side: 'us', fix: 'Check paperwork while the driver is still in the line, and open a second lane in the busiest hour.' },
     other: { label: 'Other', owner: '—', side: 'none' },
     none: { label: 'No reason given', owner: '—', side: 'none', fix: 'Ask Shipping to pick a reason for every truck past 90 minutes.' },
   }
   const SIDE_LABEL = { us: 'Our side', carrier: "Carrier's side", none: 'No reason given' }
   const sideOf = (id) => (REASONS[id] || REASONS.none).side
   const STEPS = [
+    { key: 'gate', label: 'Gate check-in', max: 7 },
     { key: 'orderWait', label: 'Waiting for order', max: 15 },
     { key: 'dockWait', label: 'Waiting for a dock', max: 15 },
     { key: 'preload', label: 'Getting ready', max: 10 },
@@ -50,6 +52,49 @@ export function mountWaitingOverview(host, data, opts = {}) {
     { key: 'paperwork', label: 'Release & check-out', max: 5 },
   ]
   const STAGE_NAMES = { orderWait: 'Waiting for order', dock: 'Waiting for a dock', preload: 'Getting ready', load: 'Loading', inspect: 'Inspection', checkout: 'Release & check-out', yard: 'Drop trailer in the yard' }
+  
+  // ---------- who pays for which minutes ----------
+  // Every step is ours (gate check-in included), except getting ready when the trailer failed its check or
+  // wasn't pre-cooled. A charge is split by the minutes each side
+  // ran past the top of its step's target. If no step ran over, the whole charge is ours.
+  const STEP_REASON = { gate: 'gate', orderWait: 'order', dockWait: 'dock', preload: 'crew', load: 'crew', inspect: 'qa', paperwork: 'paperwork' }
+  const CARRIER_STEP = { precool: 'preload', trailer: 'preload' }
+  function gateMin(r) {
+    const o = [r.orderWait, r.dockWait, r.preload, r.load, r.inspect, r.paperwork]
+    return r.turn != null && o.every((v) => v != null) ? Math.max(0, r.turn - o.reduce((t, v) => t + v, 0)) : null
+  }
+  const STEP_OF = { order: ['orderWait'], dock: ['dockWait'], assign: ['dockWait'], crew: ['preload', 'load'], temp: ['load'], qa: ['inspect'], inspection: ['inspect'], paperwork: ['paperwork'], gate: ['gate'] }
+  // Our part of a charge by reason id. A step that ran over takes the reason Shipping gave when it belongs to
+  // that step, otherwise the step's usual reason. "No reason given" and "Other" are not split.
+  function ourParts(ours, given, over, cStep) {
+    if (!ours) return {}
+    if (!given || sideOf(given) === 'none') return { [given || 'none']: ours }
+    const mine = sideOf(given) === 'us' ? given : null
+    const keys = Object.keys(over).filter((k) => k !== cStep && over[k] > 0)
+    const tot = keys.reduce((t, k) => t + over[k], 0)
+    if (!tot) return { [mine || 'other']: ours }
+    const p = {}
+    keys.forEach((k) => { const id = mine && STEP_OF[mine] && STEP_OF[mine].includes(k) ? mine : STEP_REASON[k]; p[id] = (p[id] || 0) + (ours * over[k]) / tot })
+    return p
+  }
+  function splitCharge(r, gate) {
+    const s = splitCore(r, gate)
+    s.parts = ourParts(s.ours, r.detH > 0 ? (r.reason || 'none') : r.reason, s.over, s.cStep)
+    return s
+  }
+  function splitCore(r, gate) {
+    const charge = r.detH * RATE, given = r.detH > 0 ? (r.reason || 'none') : r.reason
+    const over = {}
+    STEPS.forEach((s) => { const v = s.key === 'gate' ? gate : r[s.key]; over[s.key] = v == null ? 0 : Math.max(0, v - s.max) })
+    const cStep = charge && sideOf(given) === 'carrier' ? CARRIER_STEP[given] || null : null
+    const ourKeys = Object.keys(over).filter((k) => k !== cStep && over[k] > 0)
+    const ourRs = () => { const k = ourKeys.slice().sort((a, b) => over[b] - over[a])[0]; return k ? STEP_REASON[k] : 'other' }
+    if (!charge || !cStep) return { ours: charge, theirs: 0, rs: given, crs: null, over, cStep: null }
+    const cMin = over[cStep], oMin = ourKeys.reduce((t, k) => t + over[k], 0)
+    if (!cMin) return { ours: charge, theirs: 0, rs: ourRs(), crs: null, over, cStep: null }
+    const theirs = Math.round(((charge * cMin) / (cMin + oMin)) * 100) / 100
+    return { ours: charge - theirs, theirs, rs: theirs < charge ? ourRs() : null, crs: given, over, cStep }
+  }
   
   // ---------- data ----------
   const pad2 = (n) => String(n).padStart(2, '0')
@@ -60,10 +105,26 @@ export function mountWaitingOverview(host, data, opts = {}) {
   function derive() {
     NOW = RAW.now
     ROWS = RAW.rows.map((r) => {
+      if (r.reason === 'driver') r = { ...r, reason: 'gate' }
       const a = new Date(r.arrived)
-      const rs = r.detH > 0 ? (r.reason || 'none') : r.reason
-      return { ...r, cost: r.detH * RATE, cg: r.carrier.endsWith('(own truck)') ? "Customer's own truck" : r.carrier, hour: a.getHours() + a.getMinutes() / 60, hr: a.getHours(), dow: a.getDay(), pickup: r.type === 'Pickup', rs, onsite: r.done ? r.turn : (NOW - r.arrived) / 60000 }
+      const gate = gateMin(r), sp = splitCharge(r, gate), rs = sp.rs
+      return { ...r, gate, cost: sp.ours, disp: sp.theirs, parts: sp.parts, crs: sp.crs, cStep: sp.cStep, over: sp.over, cg: r.carrier.endsWith('(own truck)') ? "Customer's own truck" : r.carrier, hour: a.getHours() + a.getMinutes() / 60, hr: a.getHours(), dow: a.getDay(), pickup: r.type === 'Pickup', rs, onsite: r.done ? r.turn : (NOW - r.arrived) / 60000 }
     })
+    // A dock wait past target counts as "Slow dock assignment" when a dock stood free for 10 minutes or more of it.
+    ;(() => {
+      const byDock = {}
+      ROWS.forEach((o) => { if (o.dock && o.dockAssignedAt && o.loadFinishedAt) (byDock[o.dock] = byDock[o.dock] || []).push([o.dockAssignedAt, o.loadFinishedAt + (o.inspect || 0) * 60000]) })
+      const docks = Object.keys(byDock), freeAt = (t) => docks.some((d) => !byDock[d].some(([a, b]) => a <= t && t < b))
+      ROWS.forEach((r) => {
+        if (!r.over || !(r.over.dockWait > 0) || !r.dockAssignedAt || r.dockWait == null) return
+        let free = 0
+        for (let t = r.dockAssignedAt - r.dockWait * 60000; t < r.dockAssignedAt; t += 300000) if (freeAt(t)) free += 5
+        r.dockFree = free
+        if (free < 10) return
+        if (r.parts.dock) { r.parts.assign = (r.parts.assign || 0) + r.parts.dock; delete r.parts.dock }
+        if (r.rs === 'dock') r.rs = 'assign'
+      })
+    })()
     DAYS = [...new Set(ROWS.map((r) => r.day))].sort()
     FIRST = DAYS[0]; LAST = DAYS[DAYS.length - 1]
     CARRIERS = [...new Set(ROWS.map((r) => r.cg))].sort((a, b) => (a.startsWith('Customer') ? 1 : b.startsWith('Customer') ? -1 : a.localeCompare(b)))
@@ -91,9 +152,9 @@ export function mountWaitingOverview(host, data, opts = {}) {
     dock: { set: S.docks, label: 'Dock', plural: 'docks', val: (r) => String(r.dock), show: (v) => 'Dock ' + v },
     dow: { set: S.dows, label: 'Weekday', plural: 'weekdays', val: (r) => String(r.dow), show: (v) => DOW_NAMES[+v] },
     arrival: { set: S.arrivals, label: 'Arrived', plural: 'arrival groups', val: (r) => r.arrival },
-    side: { set: S.sides, label: 'Whose side', plural: 'sides', val: (r) => sideOf(r.rs), show: (v) => SIDE_LABEL[v] },
-    reason: { set: S.reasons, label: 'Reason', plural: 'reasons', val: (r) => r.rs || 'none', show: (v) => (REASONS[v] || REASONS.none).label },
-    owner: { set: S.owners, label: 'Owner', plural: 'teams', val: ownerOf },
+    side: { set: S.sides, label: 'Whose side', plural: 'sides', val: (r) => sideOf(r.rs), show: (v) => SIDE_LABEL[v], has: (r, v) => Object.keys(r.parts).some((k) => r.parts[k] > 0 && sideOf(k) === v) },
+    reason: { set: S.reasons, label: 'Reason', plural: 'reasons', val: (r) => r.rs || 'none', show: (v) => (REASONS[v] || REASONS.none).label, has: (r, v) => r.parts[v] > 0 },
+    owner: { set: S.owners, label: 'Owner', plural: 'teams', val: ownerOf, has: (r, v) => Object.keys(r.parts).some((k) => r.parts[k] > 0 && PVAL.owner(k) === v) },
   }
   const showVal = (k, v) => (FDEF[k].show ? FDEF[k].show(v) : v)
   // Which filters each page uses. Carrier and customer only narrow the data where the page's question is about
@@ -103,8 +164,8 @@ export function mountWaitingOverview(host, data, opts = {}) {
     cmd: { f: ['date'], why: 'The Command Center is the plant-wide summary, so only the dates apply here.' },
     rt: { f: [], why: 'This page shows every truck on site right now, so no filter applies.' },
     yard: { f: ['date', 'arrival'], focus: 'carrier', why: 'The yard process is the same whoever sent the truck, so a picked carrier is compared with the rest, not filtered.' },
-    dock: { f: ['date', 'dock', 'dow'], why: 'Docks are shared by every carrier and customer. Filtering by them would hide the trucks they waited behind.' },
-    cost: { f: ['date', 'carrier', 'side', 'reason'], why: 'Carriers send the bills, so this page filters by carrier, not by customer.' },
+    dock: { f: ['date', 'dock', 'dow', 'carrier'], why: 'Docks are shared by every customer. Picking a carrier shows only its trucks, so the trucks it waited behind drop out.' },
+    cost: { f: ['date', 'carrier', 'customer', 'arrival', 'side', 'reason'], why: 'Carriers send the bills; customer and arrival narrow the trucks behind them.' },
     dig: { f: ['date'], why: 'The paper week has no carrier or customer column, so only the dates can be compared fairly.' },
     cs: { f: ['date'], focus: 'customer', why: 'Every chart here compares customers, so a picked customer is highlighted, not filtered.' },
     next: { f: ['date', 'owner'], why: 'Actions are plant decisions. Pick an owner team to see only its share.' },
@@ -113,16 +174,24 @@ export function mountWaitingOverview(host, data, opts = {}) {
   const ctx = () => CTXO || S.tab
   const scopeOf = (t = ctx()) => SCOPE[t] || SCOPE.cmd
   const applies = (k, t) => scopeOf(t).f.includes(k)
+  // Reason, whose side and owner pick a part of each truck's money; the trucks themselves stay, so pickups
+  // remain the base for every share and per-pickup figure.
+  const PART_F = ['reason', 'side', 'owner']
+  const PVAL = { reason: (k) => k, side: (k) => sideOf(k), owner: (k) => { const o = (REASONS[k] || REASONS.none).owner; return o === '—' ? 'No reason given' : o } }
+  const partKs = (skip) => scopeOf().f.filter((f) => PART_F.includes(f) && f !== skip && FDEF[f].set.size)
+  const partActive = (skip) => partKs(skip).length > 0
+  const partsOf = (r, skip) => { const ks = partKs(skip); return Object.entries(r.parts).filter(([k, v]) => v > 0 && ks.every((f) => FDEF[f].set.has(PVAL[f](k)))) }
+  const partRows = (rows, skip) => (partActive(skip) ? rows.map((r) => ({ ...r, cost: partsOf(r, skip).reduce((t, [, v]) => t + v, 0), full: r.cost })) : rows)
   function passes(r, { date = true, skip } = {}) {
     if (date && (r.day < S.from || r.day > S.to)) return false
     for (const k of scopeOf().f) {
-      if (k === 'date' || k === skip) continue
+      if (k === 'date' || k === skip || PART_F.includes(k)) continue
       const F = FDEF[k]
       if (F.set.size && !F.set.has(F.val(r))) return false
     }
     return true
   }
-  const cur = (o) => ROWS.filter((r) => passes(r, o))
+  const cur = (o = {}) => partRows(ROWS.filter((r) => passes(r, o)), o.skip)
   // The carriers or customers this page compares with the rest (null when none are picked).
   const possOf = (n) => n + (/s$/i.test(n) ? '’' : '’s')
   function pickFocus(t = ctx()) {
@@ -145,9 +214,17 @@ export function mountWaitingOverview(host, data, opts = {}) {
   function stats(rs, nDays) {
     const pk = rs.filter((r) => r.pickup && r.done)
     const ch = rs.filter((r) => r.cost > 0)
-    const total = sum(ch, 'cost'), our = sum(ch.filter((r) => sideOf(r.rs) === 'us'), 'cost')
-    const over = pk.filter((r) => r.detH > 0).length
-    return { total, perDay: nDays ? total / nDays : 0, pick: pk.length, over, share: pk.length ? over / pk.length : null, our, ourShare: total ? our / total : null, turn: avg(pk.map((r) => r.turn)) }
+    const total = sum(ch, 'cost'), none = sum(ch.filter((r) => sideOf(r.rs) === 'none'), 'cost'), disp = sum(rs, 'disp')
+    const over = pk.filter((r) => (r.full !== undefined ? r.cost > 0 : r.detH > 0)).length, long = pk.filter((r) => r.turn > FREE).length
+    return { total, perDay: nDays ? total / nDays : 0, pick: pk.length, over, share: pk.length ? over / pk.length : null, long, none, noneShare: total ? none / total : null, disp, turn: avg(pk.map((r) => r.turn)) }
+  }
+  
+  function rFocus() {
+    const ks = partKs(); if (!ks.length) return null
+    const vals = ks.flatMap((f) => [...FDEF[f].set].map((v) => [f, v]))
+    const one = vals.length === 1 && vals[0][0] === 'reason' ? vals[0][1] : null
+    const keys = one && STEP_OF[one], st = keys ? STEPS.find((s) => s.key === keys[keys.length - 1]) : null
+    return { one, st, R: one ? REASONS[one] : null, label: vals.map(([f, v]) => showVal(f, v)).join(' + ') }
   }
   
   // ---------- format ----------
@@ -198,16 +275,19 @@ export function mountWaitingOverview(host, data, opts = {}) {
   
   def('trend', {
     tab: 'cost', span: 's7', q: 'Are our waiting charges going down, day by day?',
-    sub: 'Each point is one day: $75 for every hour a pickup stayed past its 2 free hours. The dashed grey line is the same number of days just before.',
+    qd() { const rf = partActive() && rFocus(); return rf ? `Is ${rf.label} getting better, day by day?` : null },
+    sd() { return partActive() ? 'The solid line is the picked part of our waiting charges each day; the grey line is all our waiting charges. The dashed grey line is the same part in the days just before.' : null },
+    sub: 'Each point is one day: $75 for every hour a pickup stayed past its 2 free hours, when the wait was on our side or has no reason yet. The dashed grey line is the same number of days just before.',
     spec: { type: 'Line with an area fill, previous period as a dashed ghost line, and a red target line', why: 'A line shows direction over time best; the ghost line answers "better than before?" without a second chart.', x: '<code>day</code> (each day in the date filter)', y: 'Sum of <code>detH</code> × $75 (waiting charges, dollars)', group: 'The page’s carrier, whose-side and reason filters apply. Days over the $300 daily target (to confirm) turn red.', action: 'If the line is flat or rising, look at Cost Management for the reason behind the red days and fix the top our-side reason first.' },
     draw(W, big) {
       const days = []; for (let k = S.from; k <= S.to; k = addDays(k, 1)) days.push(k)
       const rs = cur(); const by = {}; rs.forEach((r) => (by[r.day] = (by[r.day] || 0) + r.cost))
       const vals = days.map((d) => by[d] || 0)
       const pr = prevRange(); let prev = null
-      if (pr) { const pb = {}; ROWS.filter((r) => r.day >= pr.from && r.day <= pr.to && passes(r, { date: false })).forEach((r) => (pb[r.day] = (pb[r.day] || 0) + r.cost)); prev = days.map((_, i) => pb[addDays(pr.from, i)] || 0) }
+      if (pr) { const pb = {}; partRows(ROWS.filter((r) => r.day >= pr.from && r.day <= pr.to && passes(r, { date: false }))).forEach((r) => (pb[r.day] = (pb[r.day] || 0) + r.cost)); prev = days.map((_, i) => pb[addDays(pr.from, i)] || 0) }
+      const pa = partActive(), fby = {}; if (pa) rs.forEach((r) => (fby[r.day] = (fby[r.day] || 0) + r.full)); const fvals = pa ? days.map((d) => fby[d] || 0) : null
       const H = big ? 440 : 260, f = { W, H, l: 56, r: 18, t: 30, b: 34 }
-      const { top, step } = niceTop(Math.max(DAY_TARGET * 1.2, ...vals, ...(prev || [0])))
+      const { top, step } = niceTop(Math.max(pa ? 0 : DAY_TARGET * 1.2, ...vals, ...(prev || [0]), ...(fvals || [0])))
       f.y = (v) => f.t + (f.H - f.t - f.b) * (1 - v / top)
       const n = days.length, iw = W - f.l - f.r
       const x = (i) => f.l + (n === 1 ? iw / 2 : (i * iw) / (n - 1))
@@ -217,21 +297,22 @@ export function mountWaitingOverview(host, data, opts = {}) {
       const line = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${f.y(v)}`).join('')
       if (n > 1) s += `<path class="area g-fade" d="${line}L${x(n - 1)},${f.y(0)}L${x(0)},${f.y(0)}Z"/>`
       if (prev && n > 1) s += `<path class="line s-ghost dash g-fade" style="--d:300ms" d="${prev.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${f.y(v)}`).join('')}"/>`
-      s += `<line class="line s-bad dash" x1="${f.l}" x2="${W - f.r}" y1="${f.y(DAY_TARGET)}" y2="${f.y(DAY_TARGET)}" stroke-width="1.5"/><text class="lab-bad" x="${f.l + 6}" y="${f.y(DAY_TARGET) - 6}">Target: under ${money(DAY_TARGET)} a day</text>`
+      if (pa && n > 1) s += `<path class="line s-ghost g-fade" d="${fvals.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${f.y(v)}`).join('')}"/>`
+      if (!pa) s += `<line class="line s-bad dash" x1="${f.l}" x2="${W - f.r}" y1="${f.y(DAY_TARGET)}" y2="${f.y(DAY_TARGET)}" stroke-width="1.5"/><text class="lab-bad" x="${f.l + 6}" y="${f.y(DAY_TARGET) - 6}">Target: under ${money(DAY_TARGET)} a day</text>`
       if (n > 1) s += `<path class="line s-blue g-draw" pathLength="1" d="${line}"/>`
       const colW = n > 1 ? iw / (n - 1) : iw
       days.forEach((d, i) => {
-        const v = vals[i], bad = v > DAY_TARGET, over = rs.filter((r) => r.day === d && r.cost > 0).length
-        const tip = tipAttr(fmtDow(d), [`Waiting charges: <span class='${bad ? 'tb' : ''}'>${money(v)}</span>`, `${over} pickup${over === 1 ? '' : 's'} past 2 hours`, prev ? `Same day before: ${money(prev[i])}` : ''].filter(Boolean), 'Tap to look at this day only')
+        const v = vals[i], bad = !pa && v > DAY_TARGET, over = rs.filter((r) => r.day === d && r.cost > 0).length
+        const tip = tipAttr(fmtDow(d), [`Waiting charges: <span class='${bad ? 'tb' : ''}'>${money(v)}</span>`, pa ? `All our charges: ${money(fvals[i])}` : '', `${over} pickup${over === 1 ? '' : 's'} ${pa ? 'charged for it' : 'past 2 hours'}`, prev ? `Same day before: ${money(prev[i])}` : ''].filter(Boolean), 'Tap to look at this day only')
         s += `<rect class="hit" x="${x(i) - colW / 2}" y="${f.t}" width="${colW}" height="${H - f.t - f.b}" ${tip} ${act('day:' + d, `${fmtDay(d)}: ${money(v)}`)}/><line class="vguide" x1="${x(i)}" x2="${x(i)}" y1="${f.t}" y2="${H - f.b}"/>`
         s += `<circle class="${bad ? 'm-bad' : 'm-blue'} ring g-pop" style="--d:${400 + i * 25}ms;pointer-events:none" cx="${x(i)}" cy="${f.y(v)}" r="${bad ? 5.5 : 4}"/>`
       })
-      const badN = vals.filter((v) => v > DAY_TARGET).length
+      const badN = pa ? 0 : vals.filter((v) => v > DAY_TARGET).length
       const tot = sum(vals, (v) => v)
       return {
         svg: svgWrap(W, H, s, 'Waiting charges per day'),
-        legend: legend([['line', 's-blue', 'These days'], ...(prev ? [['line', 's-ghost dash', 'The days before']] : []), ['line', 's-bad dash', 'Daily target (to confirm)'], ['dot', 'm-bad', 'Day over target']]),
-        flag: badN ? { bad: true, text: `${badN} of ${n} days over the ${money(DAY_TARGET)} target · ${money(tot)} in all` } : { bad: false, text: `Every day under target · ${money(tot)} in all` },
+        legend: pa ? legend([['line', 's-blue', esc(rFocus().label)], ['line', 's-ghost', 'All our charges'], ...(prev ? [['line', 's-ghost dash', 'The days before']] : [])]) : legend([['line', 's-blue', 'These days'], ...(prev ? [['line', 's-ghost dash', 'The days before']] : []), ['line', 's-bad dash', 'Daily target (to confirm)'], ['dot', 'm-bad', 'Day over target']]),
+        flag: pa ? { bad: tot > 0, text: `${money(tot)} of ${money(sum(fvals, (v) => v))} in these days` } : badN ? { bad: true, text: `${badN} of ${n} days over the ${money(DAY_TARGET)} target · ${money(tot)} in all` } : { bad: false, text: `Every day under target · ${money(tot)} in all` },
         table: { head: ['Day', 'Waiting charges', ...(prev ? ['Same day before'] : [])], rows: days.map((d, i) => [fmtDow(d), money(vals[i]), ...(prev ? [money(prev[i])] : [])]) },
       }
     },
@@ -242,10 +323,12 @@ export function mountWaitingOverview(host, data, opts = {}) {
     tab: 'cost', span: 's12', kind: 'table', q: 'Which visits cost us the most?',
     sub: 'The 8 most expensive pickups in these days. Tap a trailer for its visit, or a row for that carrier’s scorecard.',
     spec: { type: 'Ranked table', why: 'People need the trailer number and the reason to follow up; a table gives both in one line per truck.', x: '—', y: '—', group: 'Columns: <code>trailer</code>, <code>day</code>, <code>carrier</code>, <code>customer</code>, <code>turn</code>, <code>detH</code> × $75, <code>reason</code>. Sorted by charge, most expensive first.', action: 'Call the owner of each top reason; dispute the lines on the carrier’s side with the timestamps.' },
+    qd() { const rf = partActive() && rFocus(); return rf ? `Which visits cost us the most for ${rf.label}?` : null },
     draw() {
+      const rf = rFocus(), st = rf && rf.st
       const rs = cur().filter((r) => r.cost > 0).sort((a, b) => b.cost - a.cost).slice(0, 8)
       if (!rs.length) return { html: '<p class="sub" style="padding:8px 4px">No charges in these days. Pick a wider date range.</p>' }
-      const html = `<div style="overflow-x:auto"><table><thead><tr><th>Trailer</th><th>Day</th><th>Carrier</th><th>Customer</th><th class="num">On site</th><th class="num">Charge</th><th>Main reason</th><th>Whose side</th></tr></thead><tbody>${rs.map((r) => { const R = REASONS[r.rs] || REASONS.none; return `<tr class="click" data-act="carrier:${esc(r.cg)}" title="Tap for ${esc(r.cg)}’s scorecard"><td><button class="linkbtn" data-act="truck:${r.id}">${esc(r.trailer)}</button></td><td>${fmtDay(r.day)}</td><td>${esc(r.cg)}</td><td><button class="linkbtn" data-act="customer:${esc(r.customer)}">${esc(r.customer)}</button></td><td class="num">${dur(r.turn)}</td><td class="num t-bad">${money(r.cost)}</td><td>${esc(R.label)}</td><td><span class="pill ${R.side}">${SIDE_LABEL[R.side]}</span></td></tr>` }).join('')}</tbody></table></div>`
+      const html = `<div style="overflow-x:auto"><table><thead><tr><th>Trailer</th><th>Day</th><th>Carrier</th><th>Customer</th><th class="num">On site</th><th class="num">${rf ? 'Charge for it' : 'Charge'}</th>${st ? `<th class="num">${st.label}</th>` : ''}<th>Main reason</th><th>Whose side</th></tr></thead><tbody>${rs.map((r) => { const R = REASONS[r.rs] || REASONS.none; return `<tr class="click" data-act="carrier:${esc(r.cg)}" title="Tap for ${esc(r.cg)}’s scorecard"><td><button class="linkbtn" data-act="truck:${r.id}">${esc(r.trailer)}</button></td><td>${fmtDay(r.day)}</td><td>${esc(r.cg)}</td><td><button class="linkbtn" data-act="customer:${esc(r.customer)}">${esc(r.customer)}</button></td><td class="num">${dur(r.turn)}</td><td class="num t-bad">${money(r.cost)}${rf ? ` <small class="sub">of ${money(r.full)}</small>` : ''}</td>${st ? `<td class="num">${dur(r[st.key])} <small class="sub">(${dur(r.over[st.key])} over)</small></td>` : ''}<td>${esc(R.label)}</td><td><span class="pill ${R.side}">${SIDE_LABEL[R.side]}</span></td></tr>` }).join('')}</tbody></table></div>`
       return { html, flag: { bad: true, text: `These 8 cost ${money(sum(rs, 'cost'))}` } }
     },
   })
@@ -276,7 +359,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
       return {
         svg: svgWrap(W, H + 14, s, 'Trucks on site now'),
         legend: legend([['sq', 'm-blue', 'Under 90 minutes'], ['sq', 'm-gold', '90 minutes to 2 hours'], ['sq', 'm-bad', 'Past 2 hours'], ['sq', 'm-ghost', 'Drop trailer (no charge)']]),
-        flag: red.length ? { bad: true, text: `${red.length} truck${red.length > 1 ? 's' : ''} past 2 hours · ${gold.length} more within 30 minutes` } : { bad: false, text: gold.length ? `${gold.length} within 30 minutes of 2 hours` : 'No truck close to 2 hours' },
+        flag: red.length ? { bad: true, text: (() => { const late = red.filter((r) => r.lateMin != null && r.lateMin > 15).length, charged = red.filter((r) => !(r.lateMin != null && r.lateMin > 15) && (NOW - Math.max(r.arrived, r.appt || r.arrived)) / 60000 > FREE).length, early = red.length - late - charged; return `${red.length} on site over 2 hours: ${charged} charged${late ? `, ${late} arrived late (no charge)` : ''}${early ? `, ${early} came early (free time starts at the booking)` : ''} · ${gold.length} more within 30 minutes` })() } : { bad: false, text: gold.length ? `${gold.length} within 30 minutes of 2 hours` : 'No truck close to 2 hours' },
         table: { head: ['Trailer', 'Carrier', 'Type', 'Step', 'On site'], rows: rs.map((r) => [r.trailer, r.cg, r.type, STAGE_NAMES[r.stage || 'yard'], dur(r.onsite)]) },
       }
     },
@@ -354,7 +437,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
   let HIST_BINS = []
   
   def('heat', {
-    tab: 'dock', span: 's7', q: 'When do trucks wait longest for a free dock?',
+    tab: 'dock', span: 's7', q: 'When do trucks wait longest before they get a dock?',
     sub: 'Average minutes from "order ready" to "dock assigned", by weekday and arrival hour. Darker is longer; a red outline is over the 15-minute target.',
     spec: { type: 'Heat map (weekday × hour)', why: 'Two time dimensions at once; the eye finds the dark, outlined cells, which are the hours to re-book.', x: 'Hour of arrival, from <code>arrived</code>', y: 'Weekday, from <code>day</code>', group: 'Colour: average <code>dockWait</code>. All trucks (pickups and drops). Sidebar filters apply.', action: 'Stop booking extra trucks into the red-outlined hours, or plan a sixth crew for them.' },
     draw(W, big) {
@@ -384,14 +467,14 @@ export function mountWaitingOverview(host, data, opts = {}) {
       return {
         svg: svgWrap(W, H, s, 'Average wait for a dock by weekday and hour'),
         legend: scale + legend([['ring', '', 'Over the 15-minute target']]),
-        flag: worst ? { bad: worst.v > DOCK_WAIT_TARGET, text: `${badN} hour slots over target · worst: ${names[dows.indexOf(worst.d)]} ${hourLabel(worst.h)}, ${dur(worst.v)}` } : { bad: false, text: 'Not enough trucks to compare hours' },
+        flag: worst ? { bad: worst.v > DOCK_WAIT_TARGET, text: `${badN} hour slots where the wait for a dock is over target · worst: ${names[dows.indexOf(worst.d)]} ${hourLabel(worst.h)}, ${dur(worst.v)}` } : { bad: false, text: 'Not enough trucks to compare hours' },
         table: { head: ['Weekday', 'Hour', 'Trucks', 'Average wait for a dock'], rows: cells.flat().filter((c) => c.t.length).map((c) => [names[dows.indexOf(c.d)], hourLabel(c.h), c.t.length, dur(c.v)]) },
       }
     },
   })
   
   def('docks', {
-    tab: 'dock', span: 's5', q: 'Which docks hold a truck longer than they should?',
+    tab: 'dock', span: 's5', q: 'Once a truck is at a dock, does any dock hold it too long?',
     sub: 'Average minutes a truck spends at each dock: getting ready, loading and inspection. The green band is the 45–85 minute target; red is over it.',
     spec: { type: 'Column chart with a target band', why: 'Six docks compare side by side; the band shows which are inside the target at a glance.', x: 'Dock, <code>dock</code>', y: 'Average of <code>preload</code> + <code>load</code> + <code>inspect</code>, minutes', group: 'All trucks with a dock. Tap a column to filter the page to that dock; the other docks stay, greyed.', action: 'Look at the crew and equipment on the red docks; move the next pickups to the fastest dock.' },
     draw(W, big) {
@@ -413,19 +496,19 @@ export function mountWaitingOverview(host, data, opts = {}) {
       return {
         svg: svgWrap(W, H, s, 'Average minutes at each dock'),
         legend: legend([['sq', 'm-blue', 'Inside target'], ['sq', 'm-bad', 'Over 85 minutes'], ['band', '', 'Target band']]),
-        flag: bad.length ? { bad: true, text: `Dock ${bad.map((d) => d.d).join(', ')} over target` } : { bad: false, text: 'Every dock inside target' },
+        flag: bad.length ? { bad: true, text: `Dock ${bad.map((d) => d.d).join(', ')} over target` } : { bad: false, text: 'Time at every dock is inside target (waiting for a dock is a separate chart)' },
         table: { head: ['Dock', 'Loads', 'Average minutes at the dock'], rows: docks.map((d) => ['Dock ' + d.d, d.n, dur(d.v)]) },
       }
     },
   })
   
   def('pareto', {
-    tab: 'cost', span: 's6', q: 'What causes our waiting charges, and is it us or the carrier?',
-    sub: 'Waiting charges by the reason Shipping picked, biggest first. Solid blue is our side (we can fix it); striped gold is the carrier’s side (we can dispute it); grey hatching has no reason yet. The running share is on the right.',
-    spec: { type: 'Ranked horizontal bars (Pareto) with a running share', why: 'Ranking shows the 1–2 reasons worth most of the money; colour splits what we fix from what we dispute.', x: 'Sum of <code>detH</code> × $75', y: 'Delay reason, <code>reason</code>', group: 'Colour by whose side the reason is on. Tap a bar to filter the page to that reason; the other reasons stay, greyed.', action: 'Give the top blue reason to its owner with a target; send the gold lines to the carrier as a dispute.' },
+    tab: 'cost', span: 's6', q: 'What causes our waiting charges?',
+    sub: 'Our waiting charges by reason, biggest first. A truck that ran over in two of our steps is shared between them by the extra minutes in each. Solid blue reasons are ours to fix; grey hatching has no reason yet. Charges on the carrier’s side are not counted here: they are in “What can we send back to carriers?”. The running share is on the right.',
+    spec: { type: 'Ranked horizontal bars (Pareto) with a running share', why: 'Ranking shows the 1–2 reasons worth most of the money; colour splits what we fix from what we dispute.', x: 'Sum of <code>detH</code> × $75', y: 'Delay reason, <code>reason</code>', group: 'Colour by whose side the reason is on. Tap a bar to filter the page to that reason; the other reasons stay, greyed.', action: 'Give the top blue reason to its owner with a target; ask Shipping to pick a reason for the grey part.' },
     draw(W, big) {
       const rs = cur({ skip: 'reason' }).filter((r) => r.cost > 0)
-      const by = {}; rs.forEach((r) => { const k = r.rs || 'none'; by[k] = by[k] || { k, v: 0, n: 0 }; by[k].v += r.cost; by[k].n++ })
+      const by = {}; rs.forEach((r) => partsOf(r, 'reason').forEach(([k, v]) => { by[k] = by[k] || { k, v: 0, n: 0 }; by[k].v += v; by[k].n++ }))
       const data = Object.values(by).sort((a, b) => b.v - a.v)
       if (!data.length) return { svg: '<p class="sub">No charges in these days.</p>' }
       const total = sum(data, 'v'); let cum = 0
@@ -439,50 +522,53 @@ export function mountWaitingOverview(host, data, opts = {}) {
         const y = f.t + 6 + i * rh, bh = Math.min(24, rh - 10), cls = R.side === 'us' ? 'm-blue' : R.side === 'carrier' ? 'm-carrier' : 'm-none', sel = S.reasons.has(d.k), dimOn = isDim('reason', d.k)
         const big1 = R.side === 'us' && d.v / total >= 0.25
         s += `<text class="${big1 ? 'lab-bad' : 'lab'}" x="${f.l - 10}" y="${y + bh / 2 + 4}" text-anchor="end">${esc(R.label)}</text>`
-        s += `<path class="${cls} mk g-right" style="--d:${i * 80}ms${sel ? ';stroke:var(--ink);stroke-width:2' : dimOn ? ';opacity:.28' : ''}" d="${barH(f.l, y, f.x(d.v) - f.l, bh)}" ${tipAttr(R.label, [`${money(d.v)} · ${d.n} truck${d.n === 1 ? '' : 's'}`, `${SIDE_LABEL[R.side]} · owner: ${R.owner}`, `${pct(d.v / total)} of all charges`], sel ? 'Tap to remove this filter' : 'Tap to filter by this reason')} ${act('reason:' + d.k, R.label)}/>`
+        s += `<path class="${cls} mk g-right" style="--d:${i * 80}ms${sel ? ';stroke:var(--ink);stroke-width:2' : dimOn ? ';opacity:.28' : ''}" d="${barH(f.l, y, f.x(d.v) - f.l, bh)}" ${tipAttr(R.label, [`${money(d.v)} · ${d.n} truck${d.n === 1 ? '' : 's'}`, `${SIDE_LABEL[R.side]} · owner: ${R.owner}`, `${pct(d.v / total)} of our charges`], sel ? 'Tap to remove this filter' : 'Tap to filter by this reason')} ${act('reason:' + d.k, R.label)}/>`
         s += `<text class="${big1 ? 'lab-bad' : 'lab'}" x="${f.x(d.v) + 8}" y="${y + bh / 2 + 4}">${money(d.v)}</text>`
         s += `<text class="lab-m" x="${W - 4}" y="${y + bh / 2 + 4}" text-anchor="end">${pct(cum / total)} so far</text>`
       })
       const us = sum(data.filter((d) => sideOf(d.k) === 'us'), 'v'), top1 = data[0]
       return {
         svg: svgWrap(W, H, s, 'Waiting charges by reason'),
-        legend: legend([['sq', 'm-blue', 'Our side'], ['sq', 'm-carrier', "Carrier's side"], ['sq', 'm-none', 'No reason given']]),
-        flag: { bad: true, text: `${pct(us / total)} is on our side · top: ${(REASONS[top1.k] || REASONS.none).label}, ${money(top1.v)}` },
+        legend: legend([['sq', 'm-blue', 'Our side, to fix'], ['sq', 'm-none', 'No reason given']]),
+        flag: { bad: true, text: `${pct(us / total)} has a reason we can fix · top: ${(REASONS[top1.k] || REASONS.none).label}, ${money(top1.v)}` },
         table: { head: ['Reason', 'Whose side', 'Trucks', 'Charges', 'Share'], rows: data.map((d) => { const R = REASONS[d.k] || REASONS.none; return [R.label, SIDE_LABEL[R.side], d.n, money(d.v), pct(d.v / total)] }) },
       }
     },
   })
   
   def('carriers', {
-    tab: 'cost', span: 's6', q: 'Which carriers bill us the most, and how much of it can we dispute?',
-    sub: 'Waiting charges per carrier, split by whose side caused the wait: solid blue is ours, striped gold is the carrier’s. Red labels are carriers costing more than $15 for every pickup (to confirm).',
-    spec: { type: 'Stacked horizontal bars, sorted by total', why: 'Total and split read in one bar; sorting puts the biggest bill on top.', x: 'Sum of <code>detH</code> × $75', y: 'Carrier, <code>carrier</code> (customers’ own trucks grouped)', group: 'Stacked by whose side the <code>reason</code> is on. Tap a bar for that carrier’s scorecard. A carrier picked in the filters is highlighted and the rest greyed.', action: 'Take the gold part to the carrier’s account review; for the blue part, give that carrier earlier bookings or a held dock.' },
+    tab: 'cost', span: 's6', q: 'Which carriers do our delays cost us the most with?',
+    qd() { const rf = partActive() && rFocus(); return rf && !pickFocus() ? `Which carriers does ${rf.label} cost us the most with?` : null },
+    sub: 'Our waiting charges per carrier: solid blue has a reason on our side, grey hatching has no reason yet. Charges on the carrier’s side are left out; they are in “What can we send back to carriers?”. Red labels are carriers costing more than $15 for every pickup (to confirm).',
+    spec: { type: 'Stacked horizontal bars, sorted by total', why: 'Total and split read in one bar; sorting puts the biggest bill on top.', x: 'Sum of <code>detH</code> × $75', y: 'Carrier, <code>carrier</code> (customers’ own trucks grouped)', group: 'Our side and no reason given, stacked; the carrier’s side is not counted. Tap a bar for that carrier’s scorecard. A carrier picked in the filters is highlighted and the rest greyed.', action: 'For the top carrier, give its trucks earlier bookings or a held dock.' },
     draw(W, big) {
       const rs = cur({ skip: 'carrier' })
-      const data = CARRIERS.map((c) => { const t = rs.filter((r) => r.cg === c); const ch = t.filter((r) => r.cost > 0); return { c, pick: t.filter((r) => r.pickup).length, us: sum(ch.filter((r) => sideOf(r.rs) === 'us'), 'cost'), ca: sum(ch.filter((r) => sideOf(r.rs) === 'carrier'), 'cost'), no: sum(ch.filter((r) => sideOf(r.rs) === 'none'), 'cost') } }).map((d) => ({ ...d, v: d.us + d.ca + d.no })).filter((d) => d.pick).sort((a, b) => b.v - a.v)
+      const data = CARRIERS.map((c) => { const t = rs.filter((r) => r.cg === c); const ch = t.filter((r) => r.cost > 0); return { c, pick: t.filter((r) => r.pickup).length, us: sum(ch.filter((r) => sideOf(r.rs) === 'us'), 'cost'), ca: sum(t, 'disp'), full: sum(t, (r) => r.full ?? r.cost), no: sum(ch.filter((r) => sideOf(r.rs) === 'none'), 'cost') } }).map((d) => ({ ...d, v: d.us + d.no })).filter((d) => d.pick).sort((a, b) => b.v - a.v)
       const rh = big ? 44 : 34, H = 20 + data.length * rh + 30
       const f = { W, H, l: big ? 200 : 160, r: 160, t: 10, b: 24 }
-      const { top, step } = niceTop(Math.max(100, ...data.map((d) => d.v)), 4)
+      const pa = partActive()
+      const { top, step } = niceTop(Math.max(100, ...data.map((d) => d.full)), 4)
       f.x = (v) => f.l + (v / top) * (W - f.l - f.r)
       let s = xGrid(f, top, step, (v) => (v >= 1000 ? '$' + v / 1000 + 'k' : money(v)), '')
       data.forEach((d, i) => {
         const y = f.t + 6 + i * rh, bh = Math.min(24, rh - 10), per = d.pick ? d.v / d.pick : 0, bad = per > PER_PICKUP_TARGET, sel = S.carriers.has(d.c), dimOn = isDim('carrier', d.c)
         s += `<text class="${dimOn ? 'lab-m' : bad ? 'lab-bad' : 'lab'}" x="${f.l - 10}" y="${y + bh / 2 + 4}" text-anchor="end">${esc(d.c)}</text>`
+        if (pa && d.full > d.v) s += `<path class="m-ghost" style="opacity:.45;pointer-events:none" d="${barH(f.l, y, Math.max(1, f.x(d.full) - f.l - 2), bh)}"/>`
         let x = f.l
-        ;[['us', 'm-blue'], ['ca', 'm-carrier'], ['no', 'm-none']].forEach(([k, cls], j) => {
+        ;[['us', 'm-blue'], ['no', 'm-none']].forEach(([k, cls], j) => {
           if (!d[k]) return
           const w = f.x(d[k]) - f.l
-          s += `<path class="${cls} mk g-right" style="--d:${i * 70 + j * 120}ms${sel ? ';stroke:var(--ink);stroke-width:2' : dimOn ? ';opacity:.28' : ''}" d="${barH(x, y, Math.max(1, w - 2), bh, j === 2 || (j === 1 && !d.no) || (j === 0 && !d.ca && !d.no) ? 4 : 0)}" ${tipAttr(d.c, [`Our side: ${money(d.us)}`, `Carrier's side: ${money(d.ca)}`, d.no ? `No reason given: ${money(d.no)}` : '', `${d.pick} pickups · ${bad ? "<span class='tb'>" : ''}${money(per)} per pickup${bad ? '</span>' : ''}`].filter(Boolean), 'Tap for this carrier’s scorecard')} ${act('carrier:' + d.c, d.c)}/>`
+          s += `<path class="${cls} mk g-right" style="--d:${i * 70 + j * 120}ms${sel ? ';stroke:var(--ink);stroke-width:2' : dimOn ? ';opacity:.28' : ''}" d="${barH(x, y, Math.max(1, w - 2), bh, j === 1 || !d.no ? 4 : 0)}" ${tipAttr(d.c, [...(pa ? [`All our charges: ${money(d.full)}`] : []), `Our side: ${money(d.us)}`, d.no ? `No reason given: ${money(d.no)}` : '', d.ca ? `Not counted: ${money(d.ca)} on the carrier’s side, to dispute` : '', `${d.pick} pickups · ${bad ? "<span class='tb'>" : ''}${money(per)} per pickup${bad ? '</span>' : ''}`].filter(Boolean), 'Tap for this carrier’s scorecard')} ${act('carrier:' + d.c, d.c)}/>`
           x += w
         })
-        s += `<text class="${bad ? 'lab-bad' : 'lab'}" x="${f.x(d.v) + 8}" y="${y + bh / 2 + 4}">${money(d.v)}${bad ? ' ▲' : ''}</text><text class="lab-m" x="${W - 4}" y="${y + bh / 2 + 4}" text-anchor="end">${money(per)} a pickup</text>`
+        s += `<text class="${bad ? 'lab-bad' : 'lab'}" x="${f.x(pa ? d.full : d.v) + 8}" y="${y + bh / 2 + 4}">${money(d.v)}${pa ? ` <tspan class="lab-m">of ${money(d.full)}</tspan>` : ''}${bad ? ' ▲' : ''}</text><text class="lab-m" x="${W - 4}" y="${y + bh / 2 + 4}" text-anchor="end">${money(per)} a pickup</text>`
       })
-      const ca = sum(data, 'ca')
+      const ca = sum(data.filter((d) => !S.carriers.size || S.carriers.has(d.c)), 'ca')
       return {
-        svg: svgWrap(W, H, s, 'Waiting charges by carrier'),
-        legend: legend([['sq', 'm-blue', 'Our side'], ['sq', 'm-carrier', "Carrier's side (dispute)"], ['sq', 'm-none', 'No reason given']]),
-        flag: { bad: ca > 0, text: `${money(ca)} is on the carrier’s side and can be disputed` },
-        table: { head: ['Carrier', 'Pickups', 'Our side', "Carrier's side", 'No reason', 'Total', 'Per pickup'], rows: data.map((d) => [d.c, d.pick, money(d.us), money(d.ca), money(d.no), money(d.v), money(d.pick ? d.v / d.pick : 0)]) },
+        svg: svgWrap(W, H, s, 'Our waiting charges by carrier'),
+        legend: legend([['sq', 'm-blue', 'Our side'], ['sq', 'm-none', 'No reason given'], ...(pa ? [['sq', 'm-ghost', 'All our charges (faded)']] : [])]),
+        flag: data.length && data[0].v ? { bad: data[0].pick && data[0].v / data[0].pick > PER_PICKUP_TARGET, text: `Top: ${data[0].c}, ${money(data[0].v)} on our side${ca && !pa ? ` · ${money(ca)} on the carrier’s side not counted` : ''}` } : { bad: false, text: 'No charges on our side in these days' },
+        table: { head: ['Carrier', 'Pickups', 'Our side', 'No reason', 'Our total', 'Per pickup', 'Carrier’s side (not counted)'], rows: data.map((d) => [d.c, d.pick, money(d.us), money(d.no), money(d.v), money(d.pick ? d.v / d.pick : 0), money(d.ca)]) },
       }
     },
   })
@@ -596,7 +682,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
   // ---------- shared chart builders (more charts) ----------
   const LISTS = {}
   const listAct = (key, title, tag, rows, extra) => { LISTS[key] = { title, tag, rows, extra }; return 'list:' + key }
-  const RAMP = [0.3, 0.45, 0.6, 0.75, 0.88, 1]
+  const RAMP = [0.22, 0.35, 0.48, 0.6, 0.73, 0.86, 1]
   const rampLg = (labels, ops) => labels.map((l, i) => `<span class="lg"><svg width="14" height="14"><rect width="14" height="14" rx="3" class="m-blue" style="fill-opacity:${ops[i]}"/></svg>${l}</span>`).join('')
   const pctl = (arr, p) => { const a = arr.filter(Number.isFinite).sort((x, y) => x - y); if (!a.length) return null; const i = (a.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi] - a[lo]) * (i - lo) }
   const kfmt = (v) => (v >= 1000 ? '$' + (Math.round(v / 100) / 10) + 'k' : money(v))
@@ -691,6 +777,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
   // Money a pickup had run up by time T (ms)
   function accrued(r, T) {
     if (!r.pickup) return 0
+    if (r.disp) return 0
     if (r.done) { if (!r.detH) return 0; const a0 = r.left - r.detH * 3600000; return (Math.max(0, Math.min(T, r.left) - a0) / 3600000) * RATE }
     if (r.lateMin != null && r.lateMin > 15) return 0
     const a0 = Math.max(r.arrived, r.appt || r.arrived) + FREE * 60000
@@ -778,7 +865,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
   
   def('yardlate', {
     tab: 'yard', q: 'Who gets charged more: trucks that come early, on time or late?',
-    sub: 'Share of pickups past 2 free hours, by how they arrived against their booking. Red is the part we were charged for; grey went past 2 hours but arrived over 15 minutes late, so no charge.',
+    sub: 'Share of pickups past 2 free hours, by how they arrived against their booking. Red is the part we were charged for; grey went past 2 hours but is not ours to pay: the truck arrived over 15 minutes late, or the wait was on the carrier’s side.',
     spec: { type: 'Stacked columns, one per arrival group', why: 'Three groups and one share each: columns on a 0–100% scale compare them fairly whatever the group sizes.', x: 'Arrival against booking, <code>arrival</code> (Early, On time, Late)', y: 'Share of pickups with time on site over 2 hours (<code>turn</code>), split by charged (<code>detH</code> > 0)', group: 'Finished pickups only. All sidebar filters apply. Tap a column to list those trucks.', action: 'If on-time trucks are charged most, the delay is ours: fix the steps. If early trucks are, they wait for their slot: offer earlier slots when docks are free.' },
     draw(W, big) {
       const rs = cur().filter((r) => r.pickup && r.done)
@@ -786,14 +873,14 @@ export function mountWaitingOverview(host, data, opts = {}) {
         const t = rs.filter((r) => r.arrival === g), n = t.length || 1
         const ch = t.filter((r) => r.cost > 0), ov = t.filter((r) => r.cost === 0 && r.turn > FREE)
         const v = (ch.length + ov.length) / n
-        return { label: g, label2: `${t.length} pickups`, segs: [{ v: ch.length / n, cls: 'm-bad' }, { v: ov.length / n, cls: 'm-ghost' }], bad: ch.length / n > 0.15, txt: pct(v), tip: [`${g} · ${t.length} pickups`, `<span class='tb'>${ch.length} charged (${pct(ch.length / n)}): ${money(sum(ch, 'cost'))}</span>`, ov.length ? `${ov.length} over 2 hours but not charged` : '', `Average on site ${dur(avg(t.map((r) => r.turn)))}`], act: listAct('arr-' + g, `${g} arrivals past 2 hours`, 'Pickups', t.filter((r) => r.turn > FREE).sort((a, b) => b.turn - a.turn)) }
+        return { label: g, label2: `${t.length} pickups`, segs: [{ v: ch.length / n, cls: 'm-bad' }, { v: ov.length / n, cls: 'm-ghost' }], bad: ch.length / n > 0.15, txt: pct(v), tip: [`${g} · ${t.length} pickups`, `<span class='tb'>${ch.length} charged (${pct(ch.length / n)}): ${money(sum(ch, 'cost'))}</span>`, ov.length ? `${ov.length} over 2 hours, not ours to pay` : '', `Average on site ${dur(avg(t.map((r) => r.turn)))}`], act: listAct('arr-' + g, `${g} arrivals past 2 hours`, 'Pickups', t.filter((r) => r.turn > FREE).sort((a, b) => b.turn - a.turn)) }
       })
       const worst = items.slice().sort((a, b) => b.segs[0].v - a.segs[0].v)[0]
       return {
         svg: colChart(W, big, { items, fmt: (v) => Math.round(v * 100) + '%', title: 'Share of pickups past 2 hours', top: 1, step: 0.25, target: { v: 0.15, label: 'Target under 15% charged (to confirm)' }, aria: 'Share past 2 hours by arrival' }),
-        legend: legend([['sq', 'm-bad', 'Charged'], ['sq', 'm-ghost', 'Over 2 hours, no charge (late)']]),
-        flag: { bad: worst.bad, text: `${worst.label} arrivals are charged most: ${pct(worst.segs[0].v)} of them` },
-        table: { head: ['Arrival', 'Pickups', 'Charged', 'Over 2 hours, not charged'], rows: items.map((d) => [d.label, d.label2, pct(d.segs[0].v), pct(d.segs[1].v)]) },
+        legend: legend([['sq', 'm-bad', 'Charged'], ['sq', 'm-ghost', 'Over 2 hours, not ours to pay']]),
+        flag: worst.segs[0].v > 0 ? { bad: worst.bad, text: `${worst.label} arrivals are charged most: ${pct(worst.segs[0].v)} of them` } : { bad: false, text: 'No pickup in these groups was charged' },
+        table: { head: ['Arrival', 'Pickups', 'Charged to us', 'Over 2 hours, not ours to pay'], rows: items.map((d) => [d.label, d.label2, pct(d.segs[0].v), pct(d.segs[1].v)]) },
       }
     },
   })
@@ -900,6 +987,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
   // ================= Cost =================
   def('costhour', {
     tab: 'cost', q: 'Which arrival hours run up the most charges?',
+    qd() { const rf = partActive() && rFocus(); return rf ? `Which arrival hours run up the most ${rf.label} charges?` : null },
     sub: 'Waiting charges by the hour the pickup arrived. The three most expensive hours are red: those are the bookings to move.',
     spec: { type: 'Column chart, one column per hour', why: 'Hours are in order, so columns show the shape of the day and the peak at once.', x: 'Hour of arrival, from <code>arrived</code>', y: 'Sum of <code>detH</code> × $75', group: 'Pickups only. All sidebar filters apply. Tap an hour to list its charged trucks.', action: 'Move bookings out of the red hours, or put an extra loader on those hours.' },
     draw(W, big) {
@@ -920,9 +1008,25 @@ export function mountWaitingOverview(host, data, opts = {}) {
   
   def('costsize', {
     tab: 'cost', q: 'Is the bill made of a few very long visits, or many small overruns?',
+    qd() { const rf = rFocus(); return rf && rf.st ? `How far past its ${rf.st.max}-minute target did ${rf.st.label.toLowerCase()} run?` : null },
+    sd() { const rf = rFocus(); return rf && rf.st ? `The picked money grouped by how many minutes ${rf.st.label.toLowerCase()} ran past its ${rf.st.max}-minute target. Small overruns are fixed by a habit; long ones need a look at each truck. The biggest group is red.` : null },
     sub: 'Waiting charges grouped by how far past the 2 free hours each pickup stayed. Small overruns are fixed by a faster step; long ones need a call each. The biggest group is red.',
     spec: { type: 'Column chart of overrun groups', why: 'Groups in order of size show where the money sits; a count under each column keeps “few or many” honest.', x: 'Time past the 2 free hours, from <code>detH</code>: under 30 minutes, 30–60 minutes, 1–2 hours, 2–3 hours, over 3 hours', y: 'Sum of <code>detH</code> × $75', group: 'Charged pickups only. All sidebar filters apply. Tap a column to list those trucks.', action: 'Most money in the small groups: shave 15–30 minutes off release or dock wait. Most in the long groups: review each visit and dispute what was the carrier’s.' },
     draw(W, big) {
+      const rf = rFocus()
+      if (rf && rf.st) {
+        const key = rf.st.key, ch = cur().filter((r) => r.cost > 0)
+        const B = [[-1, 15, 'Up to 15 min'], [15, 30, '15–30 min'], [30, 60, '30–60 min'], [60, Infinity, 'Over 1 hour']]
+        const data = B.map(([a, b, l]) => { const t = ch.filter((r) => (r.over[key] || 0) > a && (r.over[key] || 0) <= b); return { l, t, v: sum(t, 'cost') } })
+        const mx = Math.max(...data.map((d) => d.v)), total = sum(data, 'v')
+        const items = data.map((d, i) => ({ label: d.l, label2: `${d.t.length} pickups`, v: d.v, cls: d.v === mx && mx > 0 ? 'm-bad' : 'm-blue', txt: money(d.v), tip: [`${rf.st.label}: ${d.l} past target`, `${d.t.length} pickups`, `Charges: ${money(d.v)}`], act: listAct('ssize-' + i, `${rf.st.label}: ${d.l} past target`, 'Charged pickups', d.t.slice().sort((a, b) => b.cost - a.cost), (r) => `${rf.st.label.toLowerCase()} ${dur(r[key])}`), hint: 'Tap to list these trucks' }))
+        return {
+          svg: colChart(W, big, { items, fmt: kfmt, title: 'Waiting charges', minTop: 100, tickW: 90, aria: `Charges by how far ${rf.st.label.toLowerCase()} ran past target` }),
+          legend: legend([['sq', 'm-blue', 'Charges'], ['sq', 'm-bad', 'Biggest group']]),
+          flag: { bad: total > 0, text: `Overruns of up to 15 minutes are ${pct(data[0].v / (total || 1))} of this money (${money(data[0].v)})` },
+          table: { head: ['Past the target', 'Pickups', 'Charges'], rows: data.map((d) => [d.l, d.t.length, money(d.v)]) },
+        }
+      }
       const ch = cur().filter((r) => r.cost > 0)
       const B = [[0, 0.5, 'Under 30 min'], [0.5, 1, '30–60 min'], [1, 2, '1–2 hours'], [2, 3, '2–3 hours'], [3, Infinity, 'Over 3 hours']]
       const data = B.map(([a, b, l]) => { const t = ch.filter((r) => r.detH > a && r.detH <= b); return { l, t, v: sum(t, 'cost') } })
@@ -934,6 +1038,138 @@ export function mountWaitingOverview(host, data, opts = {}) {
         legend: legend([['sq', 'm-blue', 'Charges'], ['sq', 'm-bad', 'Biggest group']]),
         flag: { bad: total > 0, text: `Overruns under 1 hour are ${pct(small / (total || 1))} of the bill (${money(small)})` },
         table: { head: ['Past free time', 'Pickups', 'Charges'], rows: data.map((d) => [d.l, d.t.length, money(d.v)]) },
+      }
+    },
+  })
+  
+  function whereStep() {
+    const rf = rFocus(); if (rf) return rf.st
+    const by = {}; cur().forEach((r) => Object.entries(r.parts).forEach(([k, v]) => (by[k] = (by[k] || 0) + v)))
+    const k = Object.entries(by).filter(([k]) => STEP_OF[k]).sort((a, b) => b[1] - a[1])[0]?.[0]
+    return k ? STEPS.find((s) => s.key === STEP_OF[k][STEP_OF[k].length - 1]) : null
+  }
+  def('costwhere', {
+    tab: 'cost', wide: true, q: 'Where is our slowest step slow?',
+    qd() { const st = whereStep(); return st ? `Where is ${st.label.toLowerCase()} slow?` : null },
+    sd() { const st = whereStep(); return st ? `Average minutes in ${st.label.toLowerCase()} for finished pickups, by hour of arrival, weekday${['gate', 'orderWait'].includes(st.key) ? '' : ' and dock'}. Red is over the ${st.max}-minute target. ${rFocus() ? 'It follows the reason you picked.' : 'With no reason picked, it shows the step behind our most expensive reason.'}` : null },
+    sub: 'Average minutes in a step by hour of arrival, weekday and dock.',
+    spec: { type: 'Ranked bar lists, side by side', why: 'The same step cut three ways shows whether one hour, day or dock is behind it.', x: 'Average minutes in the step', y: 'Hour of arrival (<code>arrived</code>), weekday, <code>dock</code>', group: 'Finished pickups with at least 3 in a group. Dates and carrier filters apply. Tap a bar to list the trucks, slowest first.', action: 'Send help to the hour, day or dock far above the rest before changing the whole process.' },
+    draw(W, big) {
+      const rf = rFocus()
+      if (rf && !rf.st) return { svg: '<p class="sub" style="padding:8px 2px">Pick one reason that belongs to a step, such as Paperwork / release, to see where that step is slow.</p>' }
+      const st = whereStep()
+      if (!st) return { svg: '<p class="sub" style="padding:8px 2px">No charges in these days.</p>' }
+      const rs = ROWS.filter((r) => passes(r) && r.pickup && r.done && r[st.key] != null)
+      const group = (gid, keyOf, labelOf, order) => {
+        const by = {}; rs.forEach((r) => { const k = keyOf(r); if (k != null) (by[k] = by[k] || []).push(r) })
+        return order.filter((k) => by[k] && by[k].length >= 3).map((k) => {
+          const t = by[k], v = avg(t.map((r) => r[st.key])), o = t.filter((r) => r.over[st.key] > 0).length
+          return { label: labelOf(k), v, cls: v > st.max ? 'm-bad' : 'm-blue', bad: v > st.max, mark: false, txt: dur(v), right: `${t.length} pickups`, tip: [labelOf(k), `Average: ${dur(v)}`, `Target: under ${st.max} min`, `${o} of ${t.length} ran over`], act: listAct(`where-${gid}-${k}`, `${st.label}: ${labelOf(k)}`, 'Slowest first', t.slice().sort((a, b) => b[st.key] - a[st.key]), (r) => `${st.label.toLowerCase()} ${dur(r[st.key])}`), hint: 'Tap to list these trucks' }
+        })
+      }
+      const cols = [['By hour of arrival', group('h', (r) => r.hr, hourLabel, Array.from({ length: 17 }, (_, i) => i + 4))], ['By weekday', group('d', (r) => r.dow, (d) => DOW_NAMES[d], [1, 2, 3, 4, 5, 6, 0])]]
+      if (!['gate', 'orderWait'].includes(st.key)) cols.push(['By dock', group('k', (r) => r.dock, (d) => 'Dock ' + d, ['1', '2', '3', '4', '5', '6'])])
+      const cw = W >= 840 ? Math.floor((W - 28 * (cols.length - 1)) / cols.length) : W
+      const html = `<div class="where">${cols.map(([t, items]) => `<div><h4>${t}</h4>${items.length ? barList(cw, big, { items, fmt: (v) => Math.round(v) + 'm', left: 92, right: 84, rh: 30, minTop: st.max * 1.5, target: { v: st.max, label: 'Target' }, aria: `${st.label} ${t.toLowerCase()}` }) : '<p class="sub">Not enough trucks.</p>'}</div>`).join('')}</div>`
+      const all = cols.flatMap(([t, items]) => items.map((d) => ({ ...d, g: t }))), worst = all.slice().sort((a, b) => b.v - a.v)[0]
+      return {
+        html,
+        legend: legend([['sq', 'm-blue', `Under the ${st.max}-minute target`], ['sq', 'm-bad', 'Over the target']]),
+        flag: worst ? { bad: worst.bad, text: `Slowest: ${worst.label}, ${dur(worst.v)} on average against ${st.max} minutes` } : null,
+        table: { head: ['Group', 'Average', 'Pickups'], rows: all.map((d) => [`${d.g.replace('By ', '')}: ${d.label}`, dur(d.v), d.right]) },
+      }
+    },
+  })
+  
+  // ---------- late arrivals (new) ----------
+  def('yardlatecost', {
+    tab: 'yard', q: 'How much free time do late trucks take from us?',
+    sub: 'Pickups that arrive more than 15 minutes after their booking are never charged, but they still hold the yard and a dock. Each bar is the hours a carrier’s late trucks stayed past 2 hours on site. At $75 an hour that time is worth real money, and nobody pays it.',
+    spec: { type: 'Ranked horizontal bars', why: 'Puts a number on lateness that the charge rule hides, carrier by carrier.', x: 'Hours past 2 hours on site, late pickups only (<code>lateMin</code> > 15, <code>turn</code> > 120)', y: 'Carrier', group: 'Finished pickups. Dates apply; the arrival filter is ignored here. A compared carrier stands out. Tap a bar to list the trucks.', action: 'Take the top carrier’s late share and hours to its account review; ask for on-time arrival or a re-booking rule.' },
+    draw(W, big) {
+      const rs = cur({ skip: 'arrival' }).filter((r) => r.pickup && r.done && r.turn != null)
+      const data = CARRIERS.map((c) => { const t = rs.filter((r) => r.cg === c), late = t.filter((r) => r.lateMin > 15), lo = late.filter((r) => r.turn > FREE); return { c, n: t.length, late: late.length, lo, h: sum(lo, (r) => (r.turn - FREE) / 60), dockH: sum(late.filter((r) => r.preload != null && r.load != null && r.inspect != null), (r) => (r.preload + r.load + r.inspect) / 60) } }).filter((d) => d.n).sort((a, b) => b.h - a.h)
+      if (!data.length) return { svg: '<p class="sub">No pickups in these days.</p>' }
+      const fo = pickFocus()
+      const items = data.map((d, i) => ({ label: d.c, v: d.h, cls: i === 0 && d.h > 0 ? 'm-bad' : 'm-blue', dim: fo && !fo.set.has(d.c), mark: false, txt: `${d.h.toFixed(1)} h`, right: `${d.late} of ${d.n} late`, tip: [d.c, `${d.late} of ${d.n} pickups arrived over 15 minutes late (${pct(d.late / d.n)})`, `${d.lo.length} of them stayed past 2 hours: ${d.h.toFixed(1)} hours`, `Worth ${money(d.h * RATE)} at $75 an hour, not charged`, `Dock time used by its late trucks: ${d.dockH.toFixed(1)} hours`], act: listAct('late-' + i, `${d.c}: late pickups past 2 hours`, 'Longest first', d.lo.slice().sort((a, b) => b.turn - a.turn), (r) => `${r.lateMin} min late · on site ${dur(r.turn)}`), hint: 'Tap to list these trucks' }))
+      const tot = sum(data, 'h'), lateN = sum(data, 'late'), n = sum(data, 'n')
+      return {
+        svg: barList(W, big, { items, fmt: (v) => v + 'h', left: big ? 190 : 160, right: 110, minTop: 5, aria: 'Hours past 2 hours by late trucks, by carrier' }),
+        legend: legend([['sq', 'm-bad', 'Most hours'], ['sq', 'm-blue', 'Other carriers']]),
+        flag: tot ? { bad: true, text: `${lateN} of ${n} pickups arrived late and stayed ${Math.round(tot)} hours past 2 hours, worth ${money(tot * RATE)} nobody pays · most: ${data[0].c}` } : { bad: false, text: 'No late truck stayed past 2 hours' },
+        table: { head: ['Carrier', 'Pickups', 'Late', 'Hours past 2 hours', 'Worth at $75', 'Dock hours used'], rows: data.map((d) => [d.c, d.n, d.late, d.h.toFixed(1), money(d.h * RATE), d.dockH.toFixed(1)]) },
+      }
+    },
+  })
+  
+  // ---------- drop trailers (new) ----------
+  const DROP_SIT_LIMIT = 240
+  def('dropsit', {
+    tab: 'yard', q: 'How long do loaded drop trailers wait for a driver?',
+    sub: 'Drop trailers are loaded with no driver waiting, so they never run up a waiting charge. Each bar is a carrier’s average time from the trailer being ready to its driver hooking it. A long wait holds a yard spot and a loaded trailer; red is over 4 hours (to confirm).',
+    spec: { type: 'Ranked horizontal bars', why: 'Shows which carriers leave loaded trailers in the yard longest.', x: 'Average minutes from ready (<code>loadFinishedAt</code> + <code>inspect</code>) to hooked (<code>left</code>)', y: 'Carrier', group: 'Finished drop trailers. Dates apply. Tap a bar to list the trailers, longest first.', action: 'Ask the top carriers for a pickup window; keep yard spots for trailers that are hooked the same day.' },
+    draw(W, big) {
+      const rs = cur().filter((r) => !r.pickup && r.done && r.left && r.loadFinishedAt)
+      if (!rs.length) return { svg: '<p class="sub">No drop trailers in these days.</p>' }
+      const sit = (r) => Math.max(0, (r.left - (r.loadFinishedAt + (r.inspect || 0) * 60000)) / 60000)
+      const fo = pickFocus()
+      const data = CARRIERS.map((c) => { const t = rs.filter((r) => r.cg === c); return { c, t, v: avg(t.map(sit)), night: t.filter((r) => sit(r) > 480).length } }).filter((d) => d.t.length).sort((a, b) => b.v - a.v)
+      const items = data.map((d, i) => ({ label: d.c, v: d.v / 60, cls: d.v > DROP_SIT_LIMIT ? 'm-bad' : 'm-blue', bad: d.v > DROP_SIT_LIMIT, mark: false, dim: fo && !fo.set.has(d.c), txt: dur(d.v), right: `${d.t.length} trailer${d.t.length === 1 ? '' : 's'}`, tip: [d.c, `Average wait for the driver: ${dur(d.v)}`, `Longest: ${dur(Math.max(...d.t.map(sit)))}`, `${d.night} waited over 8 hours (overnight)`], act: listAct('dsit-' + i, `${d.c}: drop trailers`, 'Longest wait first', d.t.slice().sort((a, b) => sit(b) - sit(a)), (r) => `waited ${dur(sit(r))} for the driver`), hint: 'Tap to list these trailers' }))
+      const all = avg(rs.map(sit)), night = rs.filter((r) => sit(r) > 480).length
+      return {
+        svg: barList(W, big, { items, fmt: (v) => v + 'h', left: big ? 190 : 160, right: 100, minTop: 8, target: { v: DROP_SIT_LIMIT / 60, label: '4 hours' }, aria: 'Hours loaded drop trailers wait for a driver, by carrier' }),
+        legend: legend([['sq', 'm-blue', 'Under 4 hours'], ['sq', 'm-bad', 'Over 4 hours']]),
+        flag: { bad: all > DROP_SIT_LIMIT, text: `${rs.length} drop trailers waited ${dur(all)} on average for a driver · ${night} overnight` },
+        table: { head: ['Carrier', 'Trailers', 'Average wait', 'Over 8 hours'], rows: data.map((d) => [d.c, d.t.length, dur(d.v), d.night]) },
+      }
+    },
+  })
+  def('droplive', {
+    tab: 'yard', q: 'Which carriers would cost us less as drop trailers?',
+    sub: 'For each carrier, the bar is what its live pickups (driver waiting) cost us in waiting charges on our side; drop trailers cost nothing. On the right is how much of its work is already drop. Moving a carrier to drop would avoid roughly that money, if we have trailers and yard space (estimate).',
+    spec: { type: 'Ranked horizontal bars', why: 'Ranks carriers by the money a switch to drop trailers would take off the bill.', x: 'Sum of our-side waiting charges on live pickups', y: 'Carrier, with its share of drop visits', group: 'Finished visits. Dates apply. Tap a bar for the carrier’s scorecard.', action: 'Start a drop trailer trial with the top carrier that already does some drops.' },
+    draw(W, big) {
+      const rs = cur().filter((r) => r.done)
+      const fo = pickFocus()
+      const data = CARRIERS.map((c) => { const t = rs.filter((r) => r.cg === c), live = t.filter((r) => r.pickup), drop = t.filter((r) => !r.pickup); return { c, live, drop, v: sum(live, 'cost'), share: t.length ? drop.length / t.length : 0, turnL: avg(live.map((r) => r.turn)) } }).filter((d) => d.live.length + d.drop.length).sort((a, b) => b.v - a.v)
+      if (!data.length) return { svg: '<p class="sub">No visits in these days.</p>' }
+      const items = data.map((d, i) => ({ label: d.c, v: d.v, cls: i === 0 && d.v > 0 ? 'm-bad' : 'm-blue', mark: false, dim: fo && !fo.set.has(d.c), txt: money(d.v), right: `${pct(d.share)} drop`, tip: [d.c, `${d.live.length} live pickups: ${money(d.v)} in waiting charges (${money(d.live.length ? d.v / d.live.length : 0)} each)`, `Average live visit: ${dur(d.turnL)}`, `${d.drop.length} drop trailers: no waiting charge`, `${pct(d.share)} of its visits are already drop`], act: 'carrier:' + d.c, hint: 'Tap for this carrier’s scorecard' }))
+      const top = data[0]
+      return {
+        svg: barList(W, big, { items, fmt: kfmt, left: big ? 190 : 160, right: 90, minTop: 100, aria: 'Waiting charges on live pickups by carrier' }),
+        legend: legend([['sq', 'm-bad', 'Most to gain'], ['sq', 'm-blue', 'Other carriers']]),
+        flag: top.v ? { bad: true, text: `Moving ${top.c} to drop trailers would avoid about ${money(top.v)} in these days (estimate) · ${pct(top.share)} of its visits are drop now` } : { bad: false, text: 'No waiting charges on live pickups' },
+        table: { head: ['Carrier', 'Live pickups', 'Drop trailers', 'Drop share', 'Charges on live pickups', 'Average live visit'], rows: data.map((d) => [d.c, d.live.length, d.drop.length, pct(d.share), money(d.v), dur(d.turnL)]) },
+      }
+    },
+  })
+  
+  // ---------- carrier trend by week and month (new) ----------
+  def('costweeks', {
+    tab: 'cost', wide: true, q: 'Is each carrier’s bill going down, week by week?',
+    sub: 'Our waiting charges for every pickup, by carrier, over all the weeks we have (not only the dates picked). The last columns compare calendar months. Red is over $15 a pickup (to confirm). A week marked “part” has fewer days.',
+    spec: { type: 'Table with a small bar in each cell', why: 'Six carriers over several weeks read best as rows with numbers; the small bars show direction without a busy line chart.', x: 'Week (Monday to Sunday) and calendar month', y: 'Carrier: sum of our-side <code>cost</code> ÷ pickups', group: 'All weeks in the data. Carrier, customer, arrival, side and reason filters apply; the date filter does not. Tap a carrier for its scorecard.', action: 'Raise any carrier whose last weeks are rising at its next account review.' },
+    draw(W, big) {
+      const d0 = new Date(FIRST + 'T12:00'); let k = addDays(FIRST, -((d0.getDay() + 6) % 7)); const weeks = []
+      while (k <= LAST) { weeks.push({ from: k, to: addDays(k, 6), part: k < FIRST || addDays(k, 6) > LAST }); k = addDays(k, 7) }
+      const rows = partRows(ROWS.filter((r) => r.pickup && passes(r, { date: false })))
+      const months = [...new Set(rows.map((r) => r.day.slice(0, 7)))].sort()
+      const mName = (m) => new Date(m + '-15T12:00').toLocaleDateString('en-US', { month: 'short' }) + (m === LAST.slice(0, 7) ? ' (so far)' : '')
+      const per = (t) => (t.length ? sum(t, 'cost') / t.length : null)
+      const cs = CARRIERS.filter((c) => rows.some((r) => r.cg === c))
+      if (!cs.length) return { svg: '<p class="sub">No pickups match the filters.</p>' }
+      const grid = cs.map((c) => { const t = rows.filter((r) => r.cg === c); return { c, w: weeks.map((wk) => { const x = t.filter((r) => r.day >= wk.from && r.day <= wk.to); return { v: per(x), n: x.length } }), m: months.map((m) => per(t.filter((r) => r.day.startsWith(m)))) } })
+      const mx = Math.max(PER_PICKUP_TARGET * 1.5, ...grid.flatMap((g) => [...g.w.map((x) => x.v || 0), ...g.m.map((v) => v || 0)]))
+      const cell = (v, n) => (v == null ? '<td>—</td>' : `<td><span class="mb" aria-hidden="true"><i class="${v > PER_PICKUP_TARGET ? 'bad' : ''}" style="height:${Math.max(4, (v / mx) * 100)}%"></i></span><span class="${v > PER_PICKUP_TARGET ? 't-bad' : ''}">${money(v)}</span>${n != null ? `<small class="sub" style="margin:0 0 0 4px">${n}</small>` : ''}</td>`)
+      const full = weeks.map((w, i) => (w.part ? -1 : i)).filter((i) => i >= 0)
+      const trendOf = (g) => { const a = full.length ? g.w[full[0]].v : null, b = full.length ? g.w[full[full.length - 1]].v : null; return a == null || b == null || full.length < 2 ? null : b - a }
+      const fo = pickFocus()
+      const html = `<div style="overflow-x:auto"><table class="wk"><thead><tr><th>Carrier</th>${weeks.map((w) => `<th>Week of ${fmtDay(w.from)}${w.part ? ' (part)' : ''}</th>`).join('')}${months.map((m, i) => `<th class="${i ? '' : 'sep'}">${mName(m)}</th>`).join('')}<th class="sep">First to last full week</th></tr></thead><tbody>${grid.map((g) => { const d = trendOf(g); return `<tr class="click ${fo && !fo.set.has(g.c) ? 'dimrow' : ''}" data-act="carrier:${esc(g.c)}" title="Tap for ${esc(g.c)}’s scorecard"><td><b>${esc(g.c)}</b></td>${g.w.map((x) => cell(x.v, null)).join('')}${g.m.map((v, i) => cell(v, null).replace('<td>', `<td class="${i ? '' : 'sep'}">`)).join('')}<td class="sep ${d == null ? '' : d > 0.5 ? 't-bad' : d < -0.5 ? 't-good' : ''}">${d == null ? '—' : `${d > 0 ? '▲' : '▼'} ${money(Math.abs(d))}`}</td></tr>` }).join('')}</tbody></table></div><p class="sub" style="margin:8px 2px 0">Dollars are our waiting charges for every pickup that week, including pickups with no charge.</p>`
+      const up = grid.filter((g) => (trendOf(g) || 0) > 0.5).map((g) => g.c), down = grid.filter((g) => (trendOf(g) || 0) < -0.5).map((g) => g.c)
+      return {
+        html,
+        flag: { bad: up.length > 0, text: up.length ? `Getting worse: ${up.join(', ')}${down.length ? ` · better: ${down.join(', ')}` : ''}` : down.length ? `Every carrier steady or better · better: ${down.join(', ')}` : 'Every carrier about the same' },
+        table: { head: ['Carrier', ...weeks.map((w) => 'Week of ' + fmtDay(w.from)), ...months.map(mName)], rows: grid.map((g) => [g.c, ...g.w.map((x) => (x.v == null ? '—' : money(x.v))), ...g.m.map((v) => (v == null ? '—' : money(v)))]) },
       }
     },
   })
@@ -979,17 +1215,17 @@ export function mountWaitingOverview(host, data, opts = {}) {
   // ================= Customers =================
   def('custcost', {
     tab: 'cs', q: 'Which customers’ pickups cost us the most in waiting charges?',
-    sub: 'Waiting charges for each customer’s pickups, split by whose side caused the wait: solid blue is ours, striped gold is the carrier’s. Red names cost more than $15 for every pickup (to confirm).',
+    sub: 'Our waiting charges for each customer’s pickups: solid blue has a reason on our side, grey hatching has no reason yet. Charges on the carrier’s side are not counted. Red names cost more than $15 for every pickup (to confirm).',
     spec: { type: 'Stacked horizontal bars, sorted by total', why: 'Total and split read in one bar; sorting puts the costliest customer on top.', x: 'Sum of <code>detH</code> × $75', y: 'Customer, <code>customer</code>', group: 'Stacked by whose side the <code>reason</code> is on. All sidebar filters apply. Tap a bar for that customer’s scorecard. A picked customer is highlighted and the rest greyed.', action: 'For the top customer, stage their orders before the booked time and book their trucks into quiet hours.' },
     draw(W, big) {
       const rs = cur()
-      const items = CUSTOMERS.map((c) => { const t = rs.filter((r) => r.customer === c), ch = t.filter((r) => r.cost > 0), p = t.filter((r) => r.pickup).length; const us = sum(ch.filter((r) => sideOf(r.rs) === 'us'), 'cost'), ca = sum(ch.filter((r) => sideOf(r.rs) === 'carrier'), 'cost'), no = sum(ch.filter((r) => sideOf(r.rs) === 'none'), 'cost'); const v = us + ca + no, per = p ? v / p : 0; return { label: c, p, segs: [{ v: us, cls: 'm-blue' }, { v: ca, cls: 'm-carrier' }, { v: no, cls: 'm-none' }], bad: per > PER_PICKUP_TARGET, txt: money(v), right: `${money(per)} a pickup`, badRight: per > PER_PICKUP_TARGET, tip: [c, `Our side: ${money(us)}`, `Carrier's side: ${money(ca)}`, no ? `No reason given: ${money(no)}` : '', `${p} pickups · ${money(per)} a pickup`], act: 'customer:' + c, hint: 'Tap for this customer’s scorecard', dim: isDim('customer', c) } }).filter((d) => d.p).sort((a, b) => segTot(b) - segTot(a))
+      const items = CUSTOMERS.map((c) => { const t = rs.filter((r) => r.customer === c), ch = t.filter((r) => r.cost > 0), p = t.filter((r) => r.pickup).length; const us = sum(ch.filter((r) => sideOf(r.rs) === 'us'), 'cost'), no = sum(ch.filter((r) => sideOf(r.rs) === 'none'), 'cost'); const v = us + no, per = p ? v / p : 0; return { label: c, p, segs: [{ v: us, cls: 'm-blue' }, { v: no, cls: 'm-none' }], bad: per > PER_PICKUP_TARGET, txt: money(v), right: `${money(per)} a pickup`, badRight: per > PER_PICKUP_TARGET, tip: [c, `Our side: ${money(us)}`, no ? `No reason given: ${money(no)}` : '', `${p} pickups · ${money(per)} a pickup`], act: 'customer:' + c, hint: 'Tap for this customer’s scorecard', dim: isDim('customer', c) } }).filter((d) => d.p).sort((a, b) => segTot(b) - segTot(a))
       const bad = items.filter((d) => d.bad)
       return {
         svg: barList(W, big, { items, fmt: kfmt, left: big ? 170 : 130, right: 110, minTop: 100, aria: 'Waiting charges by customer' }),
-        legend: legend([['sq', 'm-blue', 'Our side'], ['sq', 'm-carrier', "Carrier's side"], ['sq', 'm-none', 'No reason given']]),
+        legend: legend([['sq', 'm-blue', 'Our side'], ['sq', 'm-none', 'No reason given']]),
         flag: bad.length ? { bad: true, text: `${bad.length} customer${bad.length > 1 ? 's' : ''} over $15 a pickup · top: ${items[0].label}, ${items[0].txt}` } : { bad: false, text: 'Every customer at $15 a pickup or less' },
-        table: { head: ['Customer', 'Pickups', 'Our side', "Carrier's side", 'No reason', 'Per pickup'], rows: items.map((d) => [d.label, d.p, money(d.segs[0].v), money(d.segs[1].v), money(d.segs[2].v), d.right]) },
+        table: { head: ['Customer', 'Pickups', 'Our side', 'No reason', 'Per pickup'], rows: items.map((d) => [d.label, d.p, money(d.segs[0].v), money(d.segs[1].v), d.right]) },
       }
     },
   })
@@ -1016,10 +1252,10 @@ export function mountWaitingOverview(host, data, opts = {}) {
   function buildActs() {
     const rs = cur(), ch = rs.filter((r) => r.cost > 0), total = sum(ch, 'cost')
     const acts = []
-    const by = {}; ch.forEach((r) => { const k = r.rs || 'none'; by[k] = (by[k] || 0) + r.cost })
-    Object.entries(by).filter(([k]) => sideOf(k) === 'us').sort((a, b) => b[1] - a[1]).slice(0, 2).forEach(([k, v]) => { const R = REASONS[k]; acts.push({ short: `Fix: ${R.label}`, title: R.fix, why: `“${R.label}” caused ${money(v)} of waiting charges, ${pct(v / total)} of the total.`, owner: R.owner, v, goto: 'pareto' }) })
-    const ca = ch.filter((r) => sideOf(r.rs) === 'carrier')
-    if (ca.length) { const byc = {}; ca.forEach((r) => (byc[r.cg] = (byc[r.cg] || 0) + r.cost)); const [c1, v1] = Object.entries(byc).sort((a, b) => b[1] - a[1])[0]; acts.push({ short: 'Dispute carrier-side charges', title: `Dispute ${ca.length} charge lines that were on the carrier’s side`, why: `Driver or trailer problems, not ours. ${c1} has the most: ${money(v1)}. Send the gate and dock timestamps with the dispute.`, owner: 'Finance and carrier manager', v: sum(ca, 'cost'), goto: 'nxdispute' }) }
+    const by = {}; ch.forEach((r) => partsOf(r).forEach(([k, v]) => (by[k] = (by[k] || 0) + v)))
+    Object.entries(by).filter(([k]) => sideOf(k) === 'us').sort((a, b) => b[1] - a[1]).slice(0, 2).forEach(([k, v]) => { const R = REASONS[k]; acts.push({ short: `Fix: ${R.label}`, title: R.fix, why: `“${R.label}” caused ${money(v)} of our waiting charges, ${pct(v / total)} of them.`, owner: R.owner, v, goto: 'pareto' }) })
+    const ca = rs.filter((r) => r.disp > 0)
+    if (ca.length) { const byc = {}; ca.forEach((r) => (byc[r.cg] = (byc[r.cg] || 0) + r.disp)); const [c1, v1] = Object.entries(byc).sort((a, b) => b[1] - a[1])[0]; acts.push({ short: 'Dispute carrier-side charges', title: `Dispute ${ca.length} charge lines that were on the carrier’s side`, why: `Driver or trailer problems, not ours. ${c1} has the most: ${money(v1)}. Send the gate and dock timestamps with the dispute.`, owner: 'Finance and carrier manager', v: sum(ca, 'disp'), goto: 'nxdispute' }) }
     const cells = {}; rs.filter((r) => r.dockWait != null).forEach((r) => { const k = r.dow + ':' + r.hr; cells[k] = cells[k] || { d: r.dow, h: r.hr, t: [] }; cells[k].t.push(r) })
     const worst = Object.values(cells).filter((c) => c.t.length >= 3).map((c) => ({ ...c, v: avg(c.t.map((r) => r.dockWait)), cost: sum(c.t, 'cost') })).sort((a, b) => b.cost - a.cost)[0]
     const dn = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -1052,18 +1288,18 @@ export function mountWaitingOverview(host, data, opts = {}) {
   
   def('nxowner', {
     tab: 'next', q: 'Which team owns the most waiting charges?',
-    sub: 'Waiting charges by the team that owns the delay reason. Solid blue teams are ours; striped gold is the carrier, which Finance disputes; grey hatching has no reason picked yet.',
+    sub: 'Our waiting charges by the team that owns the delay reason. Solid blue teams are ours; grey hatching has no reason picked yet. Charges on the carrier’s side are not counted.',
     spec: { type: 'Ranked horizontal bars', why: 'Puts a name on the money: each bar is a team that can be asked to act.', x: 'Sum of <code>detH</code> × $75', y: 'Owner of the <code>reason</code> (Shipping, Dock crew, QA, Production, Carrier …)', group: 'Colour by whose side the reason is on. All sidebar filters apply. Tap a bar to list the trucks.', action: 'Take the top team’s number to its lead with a target for next month.' },
     draw(W, big) {
       const ch = cur().filter((r) => r.cost > 0)
-      const by = {}; ch.forEach((r) => { const R = REASONS[r.rs] || REASONS.none; const k = R.owner === '—' ? 'No reason given' : R.owner; by[k] = by[k] || { k, side: R.side, t: [] }; by[k].t.push(r) })
-      const data = Object.values(by).map((d) => ({ ...d, v: sum(d.t, 'cost') })).sort((a, b) => b.v - a.v)
+      const by = {}; ch.forEach((r) => partsOf(r).forEach(([rk, v]) => { const R = REASONS[rk] || REASONS.none; const k = R.owner === '—' ? 'No reason given' : R.owner; by[k] = by[k] || { k, side: R.side, t: [], v: 0 }; if (!by[k].t.includes(r)) by[k].t.push(r); by[k].v += v }))
+      const data = Object.values(by).sort((a, b) => b.v - a.v)
       if (!data.length) return { svg: '<p class="sub">No charges in these days.</p>' }
       const items = data.map((d, i) => ({ label: d.k, v: d.v, cls: d.side === 'us' ? 'm-blue' : d.side === 'carrier' ? 'm-carrier' : 'm-none', bad: i === 0 && d.side === 'us', txt: money(d.v), right: `${d.t.length} trucks`, tip: [d.k, `${money(d.v)} · ${d.t.length} trucks`, SIDE_LABEL[d.side]], act: listAct('own-' + i, d.k, 'Charged pickups, most expensive first', d.t.slice().sort((a, b) => b.cost - a.cost)), hint: 'Tap to list these trucks' }))
       return {
         svg: barList(W, big, { items, fmt: kfmt, left: big ? 190 : 160, right: 80, minTop: 100, aria: 'Waiting charges by owning team' }),
-        legend: legend([['sq', 'm-blue', 'Our team'], ['sq', 'm-carrier', 'Carrier (dispute)'], ['sq', 'm-none', 'No reason given']]),
-        flag: { bad: data[0].side === 'us', text: `${data[0].k} owns ${money(data[0].v)}, ${pct(data[0].v / sum(data, 'v'))} of the charges` },
+        legend: legend([['sq', 'm-blue', 'Our team'], ['sq', 'm-none', 'No reason given']]),
+        flag: { bad: data[0].side === 'us', text: `${data[0].k} owns ${money(data[0].v)}, ${pct(data[0].v / sum(data, 'v'))} of our charges` },
         table: { head: ['Owner', 'Trucks', 'Charges'], rows: data.map((d) => [d.k, d.t.length, money(d.v)]) },
       }
     },
@@ -1071,14 +1307,15 @@ export function mountWaitingOverview(host, data, opts = {}) {
   
   def('nxdispute', {
     tab: 'next', q: 'Which carrier charges should Finance dispute first?',
-    sub: 'Waiting charges where the delay was on the carrier’s side (driver, trailer or pre-cooling), by carrier. These are the lines to send back with the gate and dock times.',
+    sub: 'The carrier’s part of each charge, by carrier: the minutes spent getting a trailer ready that failed its check or wasn’t pre-cooled. They are not counted in any of our totals. These are the lines to send back with the gate and dock times.',
     spec: { type: 'Ranked horizontal bars', why: 'Finance works one carrier at a time; ranking shows which invoice to open first.', x: 'Sum of <code>detH</code> × $75 where the <code>reason</code> is on the carrier’s side', y: 'Carrier, <code>carrier</code>', group: 'All sidebar filters apply. Tap a bar to list the lines to dispute.', action: 'Send the top carrier its lines with timestamps this week; ask for credit on the next invoice.' },
     draw(W, big) {
-      const ca = cur().filter((r) => r.cost > 0 && sideOf(r.rs) === 'carrier')
+      if (partActive()) return { svg: '<p class="sub" style="padding:8px 2px">Charges on the carrier’s side aren’t split by our reasons, sides or teams. Clear that filter to see them.</p>', flag: { bad: false, text: 'Hidden while a reason is picked' } }
+      const ca = cur({ skip: 'side' }).filter((r) => r.disp > 0)
       if (!ca.length) return { svg: '<p class="sub">No charges on the carrier’s side in these days.</p>', flag: { bad: false, text: 'Nothing to dispute' } }
       const by = {}; ca.forEach((r) => (by[r.cg] = by[r.cg] || []).push(r))
-      const data = Object.entries(by).map(([c, t]) => ({ c, t, v: sum(t, 'cost') })).sort((a, b) => b.v - a.v)
-      const items = data.map((d, i) => ({ label: d.c, v: d.v, cls: 'm-carrier', txt: money(d.v), right: `${d.t.length} line${d.t.length > 1 ? 's' : ''}`, tip: [d.c, `${d.t.length} charge lines to dispute`, money(d.v), ...[...new Set(d.t.map((r) => (REASONS[r.rs] || REASONS.none).label))].slice(0, 3)], act: listAct('disp-' + i, `Dispute: ${d.c}`, 'Charge lines on the carrier’s side', d.t.slice().sort((a, b) => b.cost - a.cost), (r) => (REASONS[r.rs] || REASONS.none).label), hint: 'Tap to list the lines' }))
+      const data = Object.entries(by).map(([c, t]) => ({ c, t, v: sum(t, 'disp') })).sort((a, b) => b.v - a.v)
+      const items = data.map((d, i) => ({ label: d.c, v: d.v, cls: 'm-carrier', txt: money(d.v), right: `${d.t.length} line${d.t.length > 1 ? 's' : ''}`, tip: [d.c, `${d.t.length} charge lines to dispute`, money(d.v), ...[...new Set(d.t.map((r) => (REASONS[r.crs] || REASONS.none).label))].slice(0, 3)], act: listAct('disp-' + i, `Dispute: ${d.c}`, 'Charge lines on the carrier’s side', d.t.slice().sort((a, b) => b.disp - a.disp), (r) => (REASONS[r.crs] || REASONS.none).label), hint: 'Tap to list the lines' }))
       return {
         svg: barList(W, big, { items, fmt: kfmt, left: big ? 190 : 160, right: 70, minTop: 50, aria: 'Charges to dispute by carrier' }),
         legend: legend([['sq', 'm-carrier', "Carrier's side, to dispute"]]),
@@ -1087,6 +1324,9 @@ export function mountWaitingOverview(host, data, opts = {}) {
       }
     },
   })
+  
+  def('costdisp', { ...CHARTS.nxdispute, tab: 'cost', span: 's5', q: 'What can we send back to carriers?', sub: 'The carrier’s part of each charge: minutes spent getting a trailer ready that failed its check or wasn’t pre-cooled. Our part of the same trucks stays in our totals; this part is kept apart. Tap a carrier to list its lines.' })
+  CHARTS.costdisp.id = 'costdisp'
   
   def('nxbook', {
     tab: 'next', q: 'Which booking slots should Shipping thin out?',
@@ -1114,7 +1354,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
     spec: { type: 'Line (charges left against minutes saved)', why: 'Shows the return on each extra minute, so the team can pick a realistic goal instead of “zero”.', x: 'Minutes saved on every charged pickup (0 to 90)', y: 'Charges left: sum of max(0, <code>detH</code> × 60 − minutes saved) ÷ 60 × $75', group: 'Charged pickups only. All sidebar filters apply. Hover a point for the saving.', action: 'Pick the saving the team can hit (often 15–30 minutes) and set it as the target on the step from Overall Yard Efficiency.' },
     draw(W, big) {
       const ch = cur().filter((r) => r.cost > 0), now = sum(ch, 'cost'), nDays = dayCount(S.from, S.to)
-      const left = (m) => sum(ch, (r) => (Math.max(0, r.detH * 60 - m) / 60) * RATE)
+      const left = (m) => sum(ch, (r) => (Math.max(0, r.detH * 60 - m) / 60) * RATE * (r.detH ? r.cost / (r.detH * RATE) : 0))
       const ms = []; for (let m = 0; m <= 90; m += 5) ms.push(m)
       const pts = ms.map((m) => { const v = left(m); return { label: m + '', v, show: m === 15 || m === 30, txt: m ? `${money(now - v)} saved` : '', cls: m === 15 || m === 30 ? 'm-teal' : 'm-blue', tip: [`${m} minutes faster`, `Charges left: ${money(v)}`, `Saved: ${money(now - v)} (${pct((now - v) / (now || 1))})`, `About ${money(((now - v) / nDays) * 365)} a year (estimate)`] } })
       const s15 = now - left(15), s30 = now - left(30)
@@ -1150,7 +1390,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
   
   def('scatter', {
     tab: 'yard', q: 'At what arrival hour do pickups end up past 2 hours?',
-    sub: 'Pickups counted by the hour they arrived. Red were charged; grey stayed past 2 hours but arrived more than 15 minutes late, so no charge; blue left within 2 hours.',
+    sub: 'Pickups counted by the hour they arrived. Red were charged; grey stayed past 2 hours but is not ours to pay (arrived more than 15 minutes late, or the wait was on the carrier’s side); blue left within 2 hours.',
     spec: { type: 'Stacked columns, one per arrival hour', why: 'Counts per hour show both how busy the hour is and how much of it ran over, in one column.', x: 'Hour of arrival, from <code>arrived</code>', y: 'Number of pickups, split by <code>turn</code> over 120 minutes and <code>detH</code> > 0', group: 'Finished pickups only. All sidebar filters apply. A red share label means more than 15% of that hour’s pickups were charged. Tap an hour to list its trucks over 2 hours.', action: 'A tall red part in one hour means too many bookings then: move bookings or add dock staff for that hour.' },
     draw(W, big) {
       const rs = cur().filter((r) => r.pickup && r.done)
@@ -1163,20 +1403,23 @@ export function mountWaitingOverview(host, data, opts = {}) {
       const ch = rs.filter((r) => r.cost > 0), worst = items.slice().sort((a, b) => b.segs[2].v - a.segs[2].v)[0]
       return {
         svg: colChart(W, big, { items, fmt: (v) => v, title: 'Pickups', minTop: 4, tickW: 34, aria: 'Pickups by arrival hour, charged or not' }),
-        legend: legend([['sq', 'm-blue', 'Left within 2 hours'], ['sq', 'm-ghost', 'Over 2 hours, no charge (late)'], ['sq', 'm-bad', 'Charged']]) + '<span class="lg">Label: share charged</span>',
+        legend: legend([['sq', 'm-blue', 'Left within 2 hours'], ['sq', 'm-ghost', 'Over 2 hours, not ours to pay'], ['sq', 'm-bad', 'Charged']]) + '<span class="lg">Label: share charged</span>',
         flag: ch.length ? { bad: true, text: `${ch.length} of ${rs.length} pickups charged · most at ${hourLabel(worst.h)}` } : { bad: false, text: 'No pickup charged' },
-        table: { head: ['Hour', 'Pickups', 'Charged', 'Over 2 hours, no charge'], rows: items.map((d) => [hourLabel(d.h), segTot(d), d.segs[2].v, d.segs[1].v]) },
+        table: { head: ['Hour', 'Pickups', 'Charged to us', 'Over 2 hours, not ours to pay'], rows: items.map((d) => [hourLabel(d.h), segTot(d), d.segs[2].v, d.segs[1].v]) },
       }
     },
   })
   
   def('dumbbell', {
-    tab: 'yard', q: 'Which step of the visit uses up the 2 free hours?',
-    sub: 'Average minutes in each step: blue for pickups that left within 2 hours, red for pickups that were charged. The longest red bar next to a short blue one is the step to fix.',
+    tab: 'yard', q: 'Which steps are longer on the visits we pay for?',
+    sub: 'Average minutes in each step: blue for pickups that left within 2 hours, red for pickups that were charged. A step that is slow on every visit, like release, shows a small gap here but can still cost the most: the flag names the step with the most money.',
     spec: { type: 'Paired horizontal bars, one pair per step', why: 'The same step side by side for both groups makes the extra minutes easy to read and say out loud.', x: 'Average minutes in the step', y: 'Step: <code>orderWait</code>, <code>dockWait</code>, <code>preload</code>, <code>load</code>, <code>inspect</code>, <code>paperwork</code>', group: 'Pickups split by charged or not (<code>detH</code> > 0). The extra minutes for charged trucks are on the right. All sidebar filters apply. Tap a step to list the charged trucks, slowest first.', action: 'Put the owner of the step with the most extra minutes on it first; for example, a big “Waiting for a dock” gap means rework the booking plan.' },
     draw(W, big) {
       const rs = cur().filter((r) => r.pickup && r.done)
-      const ok = rs.filter((r) => r.detH === 0), ch = rs.filter((r) => r.detH > 0)
+      const ok = rs.filter((r) => r.detH === 0), ch = rs.filter((r) => r.cost > 0)
+      if (!ok.length || !ch.length) return { svg: '<p class="sub" style="padding:8px 2px">No charged pickups in this group, so there is nothing to compare.</p>', flag: { bad: false, text: 'Nothing to compare' } }
+      const stepMoney = {}; rs.forEach((r) => Object.entries(r.parts).forEach(([k, v]) => { const s = STEP_OF[k]; if (s) { const st = STEPS.find((x) => x.key === s[s.length - 1]); stepMoney[st.label] = (stepMoney[st.label] || 0) + v } }))
+      const topStep = Object.entries(stepMoney).sort((a, b) => b[1] - a[1])[0]
       const data = STEPS.map((st) => ({ ...st, a: avg(ok.map((r) => r[st.key])) || 0, b: avg(ch.map((r) => r[st.key])) || 0 }))
       const rh = big ? 64 : 50, H = 16 + data.length * rh + 26
       const f = { W, H, l: big ? 190 : 150, r: 110, t: 8, b: 24 }
@@ -1198,7 +1441,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
       return {
         svg: svgWrap(W, H, s, 'Average minutes per step, charged and not charged'),
         legend: legend([['sq', 'm-blue', 'Left within 2 hours'], ['sq', 'm-bad', 'Charged'], ['line', 's-ink', 'Target for the step']]),
-        flag: { bad: true, text: `Biggest gap: ${w.label}, ${Math.round(maxGap)} minutes longer for charged trucks` },
+        flag: { bad: true, text: `Biggest gap: ${w.label}, ${Math.round(maxGap)} min longer on charged visits${topStep ? ` · most money: ${topStep[0]}, ${money(topStep[1])}` : ''}` },
         table: { head: ['Step', 'Left within 2 hours', 'Charged', 'Target'], rows: data.map((d) => [d.label, dur(d.a), dur(d.b), `${d.max} min`]) },
       }
     },
@@ -1233,7 +1476,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
       return {
         svg: colChart(W, big, { items, fmt: (v) => v, title: 'Pickups on site', minTop: 4, step: 1, top: Math.max(4, ...items.map((d) => d.v)) + 1, tickW: 80, aria: 'Pickups on site by free time left' }),
         legend: legend([['sq', 'm-bad', 'Already charged'], ['sq', 'm-gold', 'Runs out within the hour'], ['sq', 'm-blue', 'Over an hour left'], ['sq', 'm-ghost', 'No charge']]),
-        flag: past.v || s30.v || s60.v ? { bad: true, text: `${past.v} already charged · ${s30.v + s60.v} more within the hour` } : { bad: false, text: 'No free time runs out in the next hour' },
+        flag: past.v || s30.v || s60.v ? { bad: true, text: (() => { const lateLong = rs.filter((o) => o.late && o.r.onsite > FREE).length; return `${past.v} charged now${lateLong ? ` (${lateLong} more on site over 2 hours arrived late, no charge)` : ''} · ${s30.v + s60.v} more within the hour` })() } : { bad: false, text: 'No free time runs out in the next hour' },
         table: { head: ['Free time left', 'Pickups'], rows: G.map(([l], i) => [l, items[i].v]) },
       }
     },
@@ -1283,9 +1526,9 @@ export function mountWaitingOverview(host, data, opts = {}) {
   const USD = (d) => money(Math.abs(d))
   const METRICS = {
     turn: { label: 'Average time on site, pickups', f: (rs) => avg(pkDone(rs).map((r) => r.turn)), fmt: dur, diff: MINS, eps: 1 },
-    over: { label: 'Pickups past 2 hours', f: (rs) => shareOf(pkDone(rs), (r) => r.detH > 0), fmt: pct, diff: PTS, eps: 0.01, more: 'higher', less: 'lower' },
+    over: { label: 'Pickups charged', f: (rs) => shareOf(pkDone(rs), (r) => r.detH > 0), fmt: pct, diff: PTS, eps: 0.01, more: 'higher', less: 'lower' },
     per: { label: 'Waiting charges per pickup', f: (rs) => { const p = rs.filter((r) => r.pickup); return p.length ? sum(p, 'cost') / p.length : null }, fmt: money, diff: USD, eps: 0.5 },
-    ours: { label: 'Share of charges on our side', f: (rs) => { const ch = rs.filter((r) => r.cost > 0), t = sum(ch, 'cost'); return t ? sum(ch.filter((r) => sideOf(r.rs) === 'us'), 'cost') / t : null }, fmt: pct, diff: PTS, eps: 0.01, more: 'higher', less: 'lower', neutral: true },
+    ours: { label: 'Share of our charges with no reason yet', f: (rs) => { const ch = rs.filter((r) => r.cost > 0), t = sum(ch, 'cost'); return t ? sum(ch.filter((r) => sideOf(r.rs) === 'none'), 'cost') / t : null }, fmt: pct, diff: PTS, eps: 0.01, more: 'higher', less: 'lower' },
     avgch: { label: 'Average charge per charged pickup', f: (rs) => avg(rs.filter((r) => r.cost > 0).map((r) => r.cost)), fmt: money, diff: USD, eps: 0.5 },
     dockw: { label: 'Average wait for a dock, pickups', f: (rs) => avg(pkDone(rs).map((r) => r.dockWait)), fmt: dur, diff: MINS, eps: 1 },
     order: { label: 'Average wait for the order', f: (rs) => avg(rs.map((r) => r.orderWait)), fmt: dur, diff: MINS, eps: 1 },
@@ -1315,12 +1558,12 @@ export function mountWaitingOverview(host, data, opts = {}) {
   // Questions that follow a single picked carrier or customer.
   const QF = {
     trend: (fo) => `Are ${fo.poss} waiting charges going down, day by day?`,
-    pareto: (fo) => `What causes ${fo.poss} waiting charges, and is it us or the carrier?`,
-    carriers: (fo) => `Which carriers bill us the most, and where does ${fo.label} rank?`,
+    pareto: (fo) => `What causes our waiting charges with ${fo.label}?`,
+    carriers: (fo) => `Which carriers do our delays cost us the most with, and where does ${fo.label} rank?`,
     costhour: (fo) => `Which arrival hours run up ${fo.poss} charges?`,
     costsize: (fo) => `Is ${fo.poss} bill made of a few very long visits, or many small overruns?`,
     topvisits: (fo) => `Which of ${fo.poss} visits cost us the most?`,
-    dumbbell: (fo) => `Which step of the visit uses up the 2 free hours, and is ${fo.label} any different?`,
+    dumbbell: (fo) => `Which steps are longer on the visits we pay for, and is ${fo.label} any different?`,
     hist: (fo) => `How many pickups stay close to, or past, the 2-hour line, and how often is it ${fo.label}?`,
     scatter: (fo) => `At what arrival hour do pickups end up past 2 hours, and how often for ${fo.label}?`,
     yardday: (fo) => `Is time on site creeping up, and is ${fo.label} slower than the rest?`,
@@ -1333,6 +1576,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
     custontime: (fo) => `Do ${fo.poss} trucks arrive when they are booked?`,
   }
   function qOf(c) {
+    const qd = c.qd && c.qd(); if (qd) return qd
     const fo = pickFocus()
     return fo && fo.one && QF[c.id] && S.tab !== 'cmd' ? QF[c.id](fo) : c.q
   }
@@ -1356,12 +1600,12 @@ export function mountWaitingOverview(host, data, opts = {}) {
     const pk = mine.filter((r) => r.pickup), ch = mine.filter((r) => r.cost > 0), total = sum(ch, 'cost')
     const tile = (mk) => { const Mx = METRICS[mk], a = Mx.f(mine), b = Mx.f(inR), D = cmpDelta(Mx, a, b, allTxt); return `<div class="sc-t"><span>${Mx.label}</span><b>${a == null ? '—' : Mx.fmt(a)}</b><small class="${D.cls}">${D.txt}</small><small>${allTxt[0].toUpperCase() + allTxt.slice(1)}: ${b == null ? '—' : Mx.fmt(b)}</small></div>` }
     // whose side
-    const parts = [['us', 'm-blue', 'Our side'], ['carrier', 'm-carrier', "Carrier's side"], ['none', 'm-none', 'No reason given']].map(([k, cls, l]) => { const t = ch.filter((r) => sideOf(r.rs) === k); return { k, cls, l, t, v: sum(t, 'cost') } })
+    const parts = [['us', 'm-blue', 'Our side'], ['none', 'm-none', 'No reason given']].map(([k, cls, l]) => { const t = ch.filter((r) => sideOf(r.rs) === k); return { k, cls, l, t, v: sum(t, 'cost') } })
     const W = 400; let x = 0
-    const bar = total ? `<svg viewBox="0 0 ${W} 24" width="100%" role="img" aria-label="Waiting charges by whose side">${parts.filter((p) => p.v > 0).map((p) => { const w = (p.v / total) * W, s = `<rect class="${p.cls}" x="${x}" y="0" width="${Math.max(1, w - 2)}" height="24" rx="4" ${tipAttr(p.l, [money(p.v), `${p.t.length} truck${p.t.length === 1 ? '' : 's'}`])}/>`; x += w; return s }).join('')}</svg><div class="sc-split">${parts.map((p) => `<span class="lg">${LG.sq(p.cls)}${p.l}: <b>${money(p.v)}</b></span>`).join('')}</div>` : '<p class="sub">No waiting charges in these days.</p>'
+    const bar = total ? `<svg viewBox="0 0 ${W} 24" width="100%" role="img" aria-label="Our waiting charges: our side and no reason given">${parts.filter((p) => p.v > 0).map((p) => { const w = (p.v / total) * W, s = `<rect class="${p.cls}" x="${x}" y="0" width="${Math.max(1, w - 2)}" height="24" rx="4" ${tipAttr(p.l, [money(p.v), `${p.t.length} truck${p.t.length === 1 ? '' : 's'}`])}/>`; x += w; return s }).join('')}</svg><div class="sc-split">${parts.map((p) => `<span class="lg">${LG.sq(p.cls)}${p.l}: <b>${money(p.v)}</b></span>`).join('')}</div>` : '<p class="sub">No waiting charges in these days.</p>'
     // reasons
-    const by = {}; ch.forEach((r) => { const k = r.rs || 'none'; (by[k] = by[k] || []).push(r) })
-    const reasons = Object.entries(by).map(([k, t]) => ({ k, t, v: sum(t, 'cost') })).sort((a, b) => b.v - a.v).slice(0, 4)
+    const by = {}; ch.forEach((r) => Object.entries(r.parts).forEach(([k, v]) => { const b = (by[k] = by[k] || { t: [], v: 0 }); b.t.push(r); b.v += v }))
+    const reasons = Object.entries(by).map(([k, b]) => ({ k, t: b.t, v: b.v })).sort((a, b) => b.v - a.v).slice(0, 4)
     const rows = reasons.map((d) => { const R = REASONS[d.k] || REASONS.none; return `<div class="sc-row"><span>${esc(R.label)} <small class="sub">· ${d.t.length}</small></span><span class="pill ${R.side}">${SIDE_LABEL[R.side]}</span><b>${money(d.v)}</b></div>` }).join('')
     // weeks: per-pickup charge, this one against everyone
     const groups = digitalWeeks().map((w) => { const all = ROWS.filter((r) => r.day >= w.from && r.day <= w.to && r.pickup), me = all.filter((r) => r[key] === name); const a = me.length ? sum(me, 'cost') / me.length : 0, b = all.length ? sum(all, 'cost') / all.length : 0; return { label: w.label, bars: [{ v: a, cls: 'm-blue', txt: me.length ? money(a) : '—', tip: [`Week of ${w.label}`, `${name}: ${money(a)} a pickup (${me.length} pickups)`, `${allTxt[0].toUpperCase() + allTxt.slice(1)}: ${money(b)}`] }, { v: b, cls: 'm-ghost', txt: money(b), tip: [`Week of ${w.label}`, `${allTxt[0].toUpperCase() + allTxt.slice(1)}: ${money(b)} a pickup`] }] } })
@@ -1370,17 +1614,17 @@ export function mountWaitingOverview(host, data, opts = {}) {
     const pk2 = {}; pk.forEach((r) => { const p = isC ? r.customer : r.cg; pk2[p] = pk2[p] || { n: 0, v: 0 }; pk2[p].n++; pk2[p].v += r.cost })
     const partners = Object.entries(pk2).sort((a, b) => b[1].n - a[1].n).slice(0, 4).map(([p, d]) => `<div class="sc-row"><span><button class="linkbtn" data-act="${isC ? 'customer' : 'carrier'}:${esc(p)}">${esc(p)}</button></span><span class="sub" style="margin:0">${d.n} pickup${d.n === 1 ? '' : 's'}</span><b>${money(d.v)}</b></div>`).join('')
     // carrier's side lines to dispute
-    const disp = parts[1]
-    const disputeTxt = isC ? (disp.t.length ? `<p class="sub">${disp.t.length} charge line${disp.t.length === 1 ? '' : 's'} on the carrier’s side, ${money(disp.v)}: send them back with the gate and dock times.</p>` : '<p class="sub">No charges on the carrier’s side in these days, so nothing to dispute.</p>') : ''
+    const dl = mine.filter((r) => r.disp > 0), disp = { t: dl, v: sum(dl, 'disp') }
+    const disputeTxt = isC ? (disp.t.length ? `<p class="sub"><b>To dispute, not counted above:</b> ${disp.t.length} charge line${disp.t.length === 1 ? '' : 's'} on the carrier’s side, ${money(disp.v)}. Send them back with the gate and dock times.</p>` : '<p class="sub">No charges on the carrier’s side in these days, so nothing to dispute.</p>') : ''
     const listCh = listAct('sc-' + kind, `${possOf(name)} charged pickups`, 'Most expensive first', ch.slice().sort((a, b) => b.cost - a.cost), (r) => (REASONS[r.rs] || REASONS.none).label)
-    const listDisp = isC && disp.t.length ? listAct('sc-disp', `Dispute: ${name}`, 'Charge lines on the carrier’s side', disp.t.slice().sort((a, b) => b.cost - a.cost), (r) => (REASONS[r.rs] || REASONS.none).label) : ''
+    const listDisp = isC && disp.t.length ? listAct('sc-disp', `Dispute: ${name}`, 'Charge lines on the carrier’s side', disp.t.slice().sort((a, b) => b.disp - a.disp), (r) => (REASONS[r.crs] || REASONS.none).label) : ''
     const nm = esc(name), av = (s) => esc(s)
     const acts = isC
       ? `<button class="btnp" data-act="${av('pick:cost:carrier:' + name)}">Show only ${nm} on Cost Management</button><button class="btn2" data-act="${av('pick:yard:carrier:' + name)}">Compare ${nm} on Overall Yard Efficiency</button>${listDisp ? `<button class="btn2" data-act="${listDisp}">List the lines to dispute</button>` : ''}<button class="btn2" data-act="${listCh}">List the charged pickups</button>`
       : `<button class="btnp" data-act="${av('pick:cs:customer:' + name)}">Highlight ${nm} on Customer Satisfaction</button><button class="btn2" data-act="${listCh}">List the charged pickups</button>`
-    openDrawer(tag, name, `<p class="sc-lede">${rangeText()} · ${pk.length} pickup${pk.length === 1 ? '' : 's'} · <b class="${total ? 't-bad' : ''}">${money(total)}</b> in waiting charges. Each number is compared with ${allTxt}.</p>
+    openDrawer(tag, name, `<p class="sc-lede">${rangeText()} · ${pk.length} pickup${pk.length === 1 ? '' : 's'} · <b class="${total ? 't-bad' : ''}">${money(total)}</b> in waiting charges on our side. The tiles below compare ${isC ? 'this carrier' : 'this customer'} with ${allTxt}.</p>
       <div class="sc-tiles">${(isC ? ['per', 'over', 'ontime', 'turn'] : ['per', 'over', 'order', 'ontime']).map(tile).join('')}</div>
-      <h3>Whose side the charges are on</h3>${bar}${disputeTxt}
+      <h3>Our side, or no reason yet</h3>${bar}${disputeTxt}
       ${rows ? `<h3>Top reasons</h3>${rows}` : ''}
       ${weeks ? `<h3>Week by week</h3>${weeks}` : ''}
       ${partners ? `<h3>${isC ? 'Customers they haul for' : 'Carriers that haul for them'}</h3>${partners}` : ''}
@@ -1415,9 +1659,9 @@ export function mountWaitingOverview(host, data, opts = {}) {
   const CMD_PICKS = ['trend', 'rtdeadline', 'dumbbell', 'heat', 'pareto', 'weeks', 'custover', 'nxsave']
   const TAB_ORDER = {
     rt: ['clock', 'rtdeadline', 'stages', 'rtdocks', 'rttoday'],
-    yard: ['dumbbell', 'hist', 'scatter', 'yardday', 'yardlate', 'yardfp'],
+    yard: ['dumbbell', 'hist', 'scatter', 'yardday', 'yardlate', 'yardlatecost', 'yardfp', 'dropsit', 'droplive'],
     dock: ['heat', 'dockbusy', 'docks', 'docksteps', 'dockcharge'],
-    cost: ['trend', 'pareto', 'carriers', 'costhour', 'costsize', 'topvisits'],
+    cost: ['trend', 'costdisp', 'pareto', 'carriers', 'costweeks', 'costhour', 'costsize', 'costwhere', 'topvisits'],
     dig: ['weeks', 'digsteps', 'digshare', 'digturn', 'digreason'],
     cs: ['custover', 'custcost', 'custorder', 'custturn', 'custontime'],
     next: ['nxsave', 'nxowner', 'nxdispute', 'nxbook', 'nxcurve'],
@@ -1452,16 +1696,20 @@ export function mountWaitingOverview(host, data, opts = {}) {
       <h5 style="margin-top:12px">As of</h5><div class="asofd">${new Date(NOW).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div><small>Live at ${clock(NOW)}${opts.sampleCount ? ' · includes ' + opts.sampleCount + ' sample visits' : ''}</small>${opts.sampleCount && opts.onRemoveSample ? '<br><button class="samp" data-remove-sample>Remove sample data</button>' : ''}`
   }
   
+  // Review labels (for the owner to see what changed; remove before release).
+  const BADGE = {}
+  const nb = () => ''
+  const NEWF = {}
   function cardHtml(c, i, onCmd) {
     const s = c.spec, home = TABS.find((t) => t.id === c.tab)
-    return `<article class="card ${c.kind === 'table' ? 's12' : 's6'}" id="card-${c.id}" style="--cd:${i * 60}ms" aria-labelledby="q-${c.id}">
-      <header class="card-h"><span class="hico">${ico(home.icon, 16)}</span><div class="ch-t"><span class="qtag">${c.live ? '● Live · ' : ''}${onCmd ? 'From ' + home.name : 'Question ' + (i + 1)}${!onCmd && filterTag() ? ' · ' + esc(filterTag()) : ''}</span><h3 id="q-${c.id}">${qOf(c)}</h3></div>
+    return `<article class="card ${c.wide || c.kind === 'table' ? 's12' : 's6'}" id="card-${c.id}" style="--cd:${i * 60}ms" aria-labelledby="q-${c.id}">
+      <header class="card-h"><span class="hico">${ico(home.icon, 16)}</span><div class="ch-t">${nb(BADGE[c.id])}<span class="qtag">${c.live ? '● Live · ' : ''}${onCmd ? 'From ' + home.name : 'Question ' + (i + 1)}${!onCmd && filterTag() ? ' · ' + esc(filterTag()) : ''}</span><h3 id="q-${c.id}">${qOf(c)}</h3></div>
         <div class="tools">
           <button class="ibtn" data-about="${c.id}" aria-pressed="false" aria-label="About this chart" title="About this chart">${ico(I.info)}</button>
           ${c.kind === 'table' ? '' : `<button class="ibtn" data-tableview="${c.id}" aria-pressed="false" aria-label="Show as table" title="Show as table">${ico(I.table)}</button>`}
           <button class="ibtn" data-expand="${c.id}" aria-label="Expand chart" title="Expand">${ico(I.expand)}</button>
         </div></header>
-      <p class="sub card-sub">${c.sub}</p>
+      <p class="sub card-sub">${(c.sd && c.sd()) || c.sub}</p>
       ${cmpHtml(c)}
       <dl class="about" id="about-${c.id}" hidden>
         <dt>Chart type</dt><dd>${s.type}</dd><dt>Why this chart</dt><dd>${s.why}</dd>
@@ -1509,21 +1757,26 @@ export function mountWaitingOverview(host, data, opts = {}) {
     const cards = acts.map((a, i) => `<div class="act" style="--cd:${i * 80}ms"><div class="rank ${a.now ? '' : 'ok'}">${a.now ? '!' : i + (live.length ? 0 : 1)}</div><div><h4>${esc(a.title)}</h4><p>${esc(a.why)}</p><div class="meta"><span class="pill">Owner: ${esc(a.owner)}</span></div></div><div class="stake"><b class="${a.now ? 't-bad' : ''}">${money(a.v)}</b><small>${a.now ? 'charged so far' : 'at stake in these days'}</small><br><button class="btnp" data-goto="${a.goto}">Show the chart</button></div></div>`).join('')
     return `<div class="grid">
       <article class="card s6" id="card-acts"><header class="card-h"><div><span class="qtag">Ranked by money at stake</span><h3>Do these first</h3><p class="sub">Worked out from ${rangeText()} and the filters you picked. ${money(total)} in waiting charges over ${nDays} days.</p></div></header><div style="padding:8px 18px 18px" class="acts">${cards || '<p class="sub">No charges in these days. Pick a wider date range.</p>'}</div></article>
-      <article class="card s6" id="card-sim"><header class="card-h"><div><span class="qtag">What if</span><h3>How much would we save if we sped up these steps?</h3><p class="sub">Move a slider to take minutes off a step for every charged pickup in these days. The charge is worked out again with the same $75-an-hour rule.</p></div></header>
+      <article class="card s6" id="card-sim"><header class="card-h"><div>${nb('fixed')}<span class="qtag">What if</span><h3>How much would we save if we sped up these steps, and would it pay?</h3><p class="sub">Move a slider to take minutes off a step for every charged pickup in these days. The charge is worked out again with the same $75-an-hour rule.</p></div></header>
         <div class="sim">
           <label>Waiting for the order or a dock<output id="o1">0 min</output><input type="range" id="r1" min="0" max="60" step="5" value="15"><small>Bookings spread out, orders staged ahead.</small></label>
           <label>Release & check-out<output id="o2">0 min</output><input type="range" id="r2" min="0" max="45" step="5" value="15"><small>Bill of lading printed when inspection passes.</small></label>
           <label>Loading<output id="o3">0 min</output><input type="range" id="r3" min="0" max="30" step="5" value="0"><small>An extra loader at the busiest hours.</small></label>
+          <div class="payback"><p class="pb-h">${nb('new')}<b>What would the change cost?</b> For example an extra loader or a second release clerk. Placeholder rates, to confirm.</p>
+            <label>Extra cost per hour<span><input type="number" id="pbRate" min="0" step="1" value="25"> $</span></label>
+            <label>Hours a day<span><input type="number" id="pbHrs" min="0" max="24" step="0.5" value="4"></span></label>
+            <label>Days a week<span><input type="number" id="pbDays" min="1" max="7" step="1" value="6"></span></label></div>
           <div id="simOut"></div>
         </div></article>
       ${ids.map((id, i) => cardHtml(CHARTS[id], i)).join('')}
-      <article class="card s12" id="card-ex"><header class="card-h"><div><span class="qtag">Left out on purpose</span><h3>Numbers this dashboard doesn’t show</h3><p class="sub">They are in the data, but they don’t tell us whether waiting charges are going down.</p></div></header>
-        <div class="ex">
-          <div><span class="no">1</span><p style="margin:0"><b>Trucks handled per day</b><span>A busy day looks good on a slide, but more trucks doesn’t mean less waiting. Volume only shows up here as “charges per pickup”.</span></p></div>
-          <div><span class="no">2</span><p style="margin:0"><b>Check-ins per guard and gate check-in speed</b><span>Check-in takes 3 to 7 minutes and never pushes a truck past 2 hours. It measures people, not cost.</span></p></div>
-          <div><span class="no">3</span><p style="margin:0"><b>Reefer temperatures, fuel levels and seal checks</b><span>Important for food safety and the trailer check, but not for waiting charges. They belong on the Dock & Loading page.</span></p></div>
-        </div></article>
     </div>`
+  }
+  function paybackHtml(save, nDays) {
+    const v = (id) => Math.max(0, +(document.getElementById(id)?.value || 0))
+    const mSave = (save / nDays) * 30.4, mCost = v('pbRate') * v('pbHrs') * v('pbDays') * 4.33
+    if (!mCost) return '<p class="sub" style="margin:6px 0 0">Enter what the change would cost to see whether it pays.</p>'
+    const ok = mSave >= mCost
+    return `<p class="flag ${ok ? 'ok' : 'bad'}" style="margin:6px 0 0">${ico(ok ? I.ok : I.warn, 15)}About ${money(mSave)} a month saved against ${money(mCost)} a month to run: ${ok ? `it pays, ${money(mSave - mCost)} a month ahead` : `it costs ${money(mCost - mSave)} a month more than it saves`} (estimate)</p>`
   }
   function bindSim() {
     const ch = cur().filter((r) => r.cost > 0)
@@ -1536,23 +1789,25 @@ export function mountWaitingOverview(host, data, opts = {}) {
         const ex = r.detH * 60
         const cut = Math.min((r.orderWait || 0) + (r.dockWait || 0), a) + Math.min(r.paperwork || 0, b) + Math.min(r.load || 0, c)
         const nx = Math.max(0, ex - cut)
-        now += r.cost; then += (nx / 60) * RATE; if (!nx) freed++
+        const sh = r.detH ? r.cost / (r.detH * RATE) : 0
+        now += r.cost; then += (nx / 60) * RATE * sh; if (!nx) freed++
       })
       const W = 420, H = 110, x = (v) => 130 + (v / Math.max(now, 1)) * (W - 220)
       const save = now - then
       simOut.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Charges now and with these changes">
         <text class="lab" x="120" y="30" text-anchor="end">Charges now</text><path class="m-orange" d="${barH(130, 16, x(now) - 130, 22)}"/><text class="lab" x="${x(now) + 8}" y="32">${money(now)}</text>
         <text class="lab" x="120" y="74" text-anchor="end">With changes</text><path class="m-teal" style="transition:d .4s" d="${barH(130, 60, Math.max(1, x(then) - 130), 22)}"/><text class="lab" x="${x(then) + 8}" y="76">${money(then)}</text></svg>
-        <p class="flag ${save > 0 ? 'ok' : ''}" style="margin:6px 0 0">${ico(I.ok, 15)}Saves ${money(save)} in these ${nDays} days · ${freed} of ${ch.length} pickups no longer charged · about ${money((save / nDays) * 365)} a year (estimate)</p>`
+        <p class="flag ${save > 0 ? 'ok' : ''}" style="margin:6px 0 0">${ico(I.ok, 15)}Saves ${money(save)} in these ${nDays} days · ${freed} of ${ch.length} pickups no longer charged · about ${money((save / nDays) * 365)} a year (estimate)</p>${paybackHtml(save, nDays)}`
     }
-    ;[r1, r2, r3].forEach((el) => el.addEventListener('input', upd)); upd()
+    ;[r1, r2, r3, ...['pbRate', 'pbHrs', 'pbDays'].map((id) => document.getElementById(id))].forEach((el) => el && el.addEventListener('input', upd)); upd()
   }
   
   // ---------- KPIs ----------
   function renderKpis() {
     const nDays = dayCount(S.from, S.to)
     const a = stats(cur(), nDays), pr = prevRange()
-    const b = pr ? stats(ROWS.filter((r) => r.day >= pr.from && r.day <= pr.to && passes(r, { date: false })), pr.n) : null
+    const prRows = pr ? partRows(ROWS.filter((r) => r.day >= pr.from && r.day <= pr.to && passes(r, { date: false }))) : null
+    const b = pr ? stats(prRows, pr.n) : null, rf = rFocus()
     const vs = pr ? `vs the ${pr.n} days before` : ''
     const delta = (x, y, kind) => {
       if (!b || x == null || y == null) return `<span class="delta flat">No earlier days to compare</span>`
@@ -1564,24 +1819,37 @@ export function mountWaitingOverview(host, data, opts = {}) {
       return `<span class="delta ${d < 0 ? 'good' : 'bad'}">${d < 0 ? '▼' : '▲'} ${txt} ${vs}</span>`
     }
     const K = [
-      { k: 'var(--blue)', icon: '<line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', label: 'Waiting charges', val: a.total, fmt: money, sub: `${money(a.perDay)} a day on average`, d: delta(a.total, b?.total, 'money'), target: `Target: under ${money(DAY_TARGET)} a day`, meter: a.perDay / (DAY_TARGET * 2), over: a.perDay > DAY_TARGET, goto: 'trend' },
-      { k: 'var(--gold)', icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', label: 'Pickups past 2 free hours', val: (a.share || 0) * 100, fmt: (v) => Math.round(v) + '%', small: `${a.over} of ${a.pick}`, sub: 'Each one is a waiting charge', d: delta(a.share, b?.share, 'pts'), target: 'Target: under 15% (to confirm)', meter: (a.share || 0) / 0.3, over: (a.share || 0) > 0.15, goto: 'hist' },
-      { k: 'var(--purple)', icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>', label: 'Charges caused on our side', val: (a.ourShare || 0) * 100, fmt: (v) => Math.round(v) + '%', small: money(a.our), sub: 'The part we can fix ourselves', d: delta(a.ourShare, b?.ourShare, 'pts'), target: 'Target: under 50% (to confirm)', meter: a.ourShare || 0, over: (a.ourShare || 0) > 0.5, goto: 'pareto' },
+      { k: 'var(--blue)', icon: '<line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>', label: 'Waiting charges on our side', val: a.total, fmt: money, sub: `${money(a.perDay)} a day on average. Charges on the carrier’s side are not included.`, d: delta(a.total, b?.total, 'money'), target: `Target: under ${money(DAY_TARGET)} a day`, meter: a.perDay / (DAY_TARGET * 2), over: a.perDay > DAY_TARGET, goto: 'trend' },
+      { k: 'var(--gold)', icon: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>', badge: 'fixed', label: 'Pickups charged', val: (a.share || 0) * 100, fmt: (v) => Math.round(v) + '%', small: `${a.over} of ${a.pick}`, sub: `${a.long} of ${a.pick} stayed over 2 hours on site; ${Math.max(0, a.long - a.over)} of them weren’t charged (late, early, or the carrier’s side)`, d: delta(a.share, b?.share, 'pts'), target: 'Target: under 15% (to confirm)', meter: (a.share || 0) / 0.3, over: (a.share || 0) > 0.15, goto: 'hist' },
+      { k: 'var(--purple)', icon: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>', label: 'Our charges with no reason yet', val: (a.noneShare || 0) * 100, fmt: (v) => Math.round(v) + '%', small: money(a.none), sub: 'Shipping still has to say what caused these', d: delta(a.noneShare, b?.noneShare, 'pts'), target: 'Target: under 10% (to confirm)', meter: (a.noneShare || 0) / 0.3, over: (a.noneShare || 0) > 0.1, goto: 'pareto' },
       { k: 'var(--teal)', icon: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>', label: 'Average time on site, pickups', val: a.turn || 0, fmt: dur, sub: 'From arriving at the gate to leaving', d: delta(a.turn, b?.turn, 'min'), target: 'Target: under 2 hours', meter: (a.turn || 0) / 240, over: (a.turn || 0) > FREE, goto: 'dumbbell' },
     ]
-    const sd = daysInRange().slice(-14).map((d) => stats(ROWS.filter((r) => r.day === d && passes(r, { date: false })), 1))
+    const dayRows = daysInRange().slice(-14).map((d) => partRows(ROWS.filter((r) => r.day === d && passes(r, { date: false }))))
+    const sd = dayRows.map((rows) => stats(rows, 1))
+    if (rf) {
+      const fullT = sum(ROWS.filter((r) => passes(r)), 'cost'), sh = fullT ? a.total / fullT : 0
+      K[0] = { ...K[0], label: `Waiting charges: ${rf.label}`, small: `of ${money(fullT)}`, sub: `${pct(sh)} of our waiting charges in these days`, target: `${money(a.perDay)} a day on average`, noStatus: true, meter: sh }
+      K[1] = { ...K[1], label: `Pickups charged for ${rf.label}`, sub: 'Out of all pickups in these days', target: 'All pickups stay the base', noStatus: true }
+      if (rf.st) {
+        const key = rf.st.key, pkOf = (rows) => rows.filter((r) => r.pickup && r.done && r[key] != null)
+        const mins = (rows) => sum(pkOf(rows), (r) => r.over[key]), avgOf = (rows) => avg(pkOf(rows).map((r) => r[key]))
+        const m = mins(cur()), am = avgOf(cur()) || 0
+        K[2] = { ...K[2], label: `Minutes past the ${rf.st.max}-minute target`, val: m, fmt: (v) => Math.round(v).toLocaleString('en-US'), small: `${(m / 60).toFixed(1)} hours`, sub: `${rf.st.label}, all pickups added up`, d: delta(m, prRows ? mins(prRows) : null, 'min'), target: 'Every minute here can turn into a charge', noStatus: true, meter: Math.min(1, m / 3000), goto: 'costwhere' }
+        K[3] = { ...K[3], label: `Average ${rf.st.label.toLowerCase()}`, val: am, fmt: dur, sub: 'Finished pickups in these days', d: delta(am, prRows ? avgOf(prRows) : null, 'min'), target: `Target: under ${rf.st.max} min`, meter: am / (rf.st.max * 3), over: am > rf.st.max, goto: 'costwhere' }
+      }
+    }
     const series = [
-      [sd.map((x) => x.total), (v) => v > DAY_TARGET],
+      [sd.map((x) => x.total), (v) => !rf && v > DAY_TARGET],
       [sd.map((x) => x.share || 0), (v) => v > 0.15],
-      [sd.map((x) => x.ourShare || 0), (v) => v > 0.5],
-      [sd.map((x) => x.turn || 0), (v) => v > FREE],
+      rf && rf.st ? [dayRows.map((rows) => sum(rows.filter((r) => r.pickup && r.done), (r) => r.over[rf.st.key] || 0)), () => false] : [sd.map((x) => x.noneShare || 0), (v) => v > 0.1],
+      rf && rf.st ? [dayRows.map((rows) => avg(rows.filter((r) => r.pickup && r.done && r[rf.st.key] != null).map((r) => r[rf.st.key])) || 0), (v) => v > rf.st.max] : [sd.map((x) => x.turn || 0), (v) => v > FREE],
     ]
     const spark = ([vals, over]) => { const mx = Math.max(...vals, 1e-9); return `<div class="spark" aria-hidden="true">${vals.map((v, j) => `<i class="${over(v) ? 'over' : ''} ${j === vals.length - 1 ? 'last' : ''}" style="height:${Math.max(5, (v / mx) * 100)}%;--d:${j * 30}ms"></i>`).join('')}</div><div class="spark-cap">${vals.length === 1 ? 'This day' : `Last ${vals.length} days, one bar each · red is over target`}</div>` }
     document.getElementById('kpis').innerHTML = K.map((k, i) => `<button class="kpi" style="--k:${k.k}" data-goto="${k.goto}" id="kpi-${i}" aria-label="${esc(k.label)}: open the chart behind it">
-      <div class="kpi-top"><span class="ichip">${ico(k.icon, 18)}</span>${k.label}</div>
+      <div class="kpi-top"><span class="ichip">${ico(k.icon, 18)}</span><span>${nb(k.badge)}${k.label}</span></div>
       <div class="kpi-val"><span data-count="${k.val}" data-fmt="${i}">${k.fmt(k.val)}</span>${k.small ? `<small>${k.small}</small>` : ''}</div>
       <div class="kpi-sub">${k.sub}</div>${k.d}
-      <div class="kpi-target"><span>${k.target}</span><span class="${k.over ? 't-bad' : ''}">${k.over ? '▲ Over' : 'On target'}</span></div>
+      <div class="kpi-target"><span>${k.target}</span>${k.noStatus ? '' : `<span class="${k.over ? 't-bad' : ''}">${k.over ? '▲ Over' : 'On target'}</span>`}</div>
       ${spark(series[i])}</button>`).join('')
     if (!reduced && !wo.classList.contains('quiet')) wo.querySelectorAll('[data-count]').forEach((el) => {
       const to = +el.dataset.count, fmt = K[+el.dataset.fmt].fmt, t0 = performance.now()
@@ -1607,7 +1875,18 @@ export function mountWaitingOverview(host, data, opts = {}) {
     else if (!n) h += `<span class="sub" style="margin:0">Tap a bar or row to drill in. Tap a carrier or customer name for its scorecard.</span>`
     document.getElementById('chips').innerHTML = h
     const hn = document.getElementById('handleN'); hn.hidden = !n; hn.textContent = n
-    const rn = document.getElementById('railN'); rn.hidden = !n; rn.textContent = n
+    renderStrip()
+  }
+  function renderStrip() {
+    const el = document.getElementById('rstrip'); if (!el) return
+    const rf = rFocus(); el.hidden = !rf; if (!rf) { el.innerHTML = ''; return }
+    const part = cur(), full = ROWS.filter((r) => passes(r))
+    const pv = sum(part, 'cost'), fv = sum(full, 'cost'), n = part.filter((r) => r.pickup && r.cost > 0).length
+    let h = `<span class="rs-h"><b>${esc(rf.label)}</b> · <b>${money(pv)}</b> of our ${money(fv)} (${pct(fv ? pv / fv : 0)})</span><span>${n} pickup${n === 1 ? '' : 's'} charged for it</span>`
+    if (rf.st) { const pk = full.filter((r) => r.pickup && r.done && r[rf.st.key] != null); h += `<span>Average ${rf.st.label.toLowerCase()}: <b>${dur(avg(pk.map((r) => r[rf.st.key])))}</b> against a ${rf.st.max}-minute target</span>` }
+    if (rf.R && rf.R.owner !== '—') h += `<span>Owner: <b>${esc(rf.R.owner)}</b></span>`
+    if (rf.R && rf.R.fix) h += `<span class="rs-fix">Fix: ${esc(rf.R.fix)}</span>`
+    el.innerHTML = h + '<button class="ghostbtn" data-rm="parts">Clear</button>'
   }
   function renderSide() {
     const sc = scopeOf(), t = TABS.find((x) => x.id === S.tab)
@@ -1625,13 +1904,13 @@ export function mountWaitingOverview(host, data, opts = {}) {
       dow: [['1', '2', '3', '4', '5', '6', '0'], inR],
       carrier: [CARRIERS, inR],
       customer: [CUSTOMERS, inR],
-      side: [['us', 'carrier', 'none'], charged],
-      reason: [Object.keys(REASONS).filter((k) => charged.some((r) => (r.rs || 'none') === k)), charged],
+      side: [['us', 'none'], charged],
+      reason: [Object.keys(REASONS).filter((k) => charged.some((r) => r.parts[k] > 0)), charged],
       owner: [[...new Set(Object.values(REASONS).map((R) => (R.owner === '—' ? 'No reason given' : R.owner)))], charged],
     }
-    const TITLE = { arrival: ['Arrived against booking'], dock: ['Dock'], dow: ['Weekday'], carrier: ['Carrier', 'Charges are billed by carriers, so this page narrows to the ones you pick.'], side: ['Whose side', 'Counts are charged trucks.'], reason: ['Reason', 'Counts are charged trucks.'], owner: ['Owner team', 'The team that owns the delay reason. Counts are charged trucks.'] }
-    const list = (k, title, note) => { const [vals, rows] = VALS[k], F = FDEF[k]; return `<section><h4>${title}</h4>${note ? `<p class="hint">${note}</p>` : ''}${vals.map((v) => `<label class="check"><input type="checkbox" data-f="${k}" value="${esc(v)}" ${F.set.has(v) ? 'checked' : ''}><span>${esc(showVal(k, v))}</span><em>${rows.filter((r) => F.val(r) === v).length}</em></label>`).join('')}</section>` }
-    let h = sc.f.filter((k) => k !== 'date').map((k) => list(k, ...TITLE[k])).join('')
+    const TITLE = { arrival: ['Arrived against booking'], dock: ['Dock'], dow: ['Weekday'], carrier: ['Carrier', 'Narrows this page to the carriers you pick.'], customer: ['Customer', 'Narrows this page to the pickups for the customers you pick.'], side: ['Whose side', 'Counts are charged trucks. Charges on the carrier’s side are kept apart, in the dispute card.'], reason: ['Reason', 'Counts are charged trucks.'], owner: ['Owner team', 'The team that owns the delay reason. Counts are charged trucks.'] }
+    const list = (k, title, note) => { const [vals, rows] = VALS[k], F = FDEF[k]; return `<section><h4>${title}</h4>${note ? `<p class="hint">${note}</p>` : ''}${vals.filter((v) => F.set.has(v) || rows.some((r) => (F.has ? F.has(r, v) : F.val(r) === v))).map((v) => `<label class="check"><input type="checkbox" data-f="${k}" value="${esc(v)}" ${F.set.has(v) ? 'checked' : ''}><span>${esc(showVal(k, v))}</span><em>${rows.filter((r) => (F.has ? F.has(r, v) : F.val(r) === v)).length}</em></label>`).join('')}</section>` }
+    let h = sc.f.filter((k) => k !== 'date').map((k) => { const [t, n] = TITLE[k]; return list(k, ((NEWF[S.tab] || []).includes(k) ? nb('new') : '') + t, n) }).join('')
     if (sc.focus === 'carrier') h += list('carrier', 'Compare a carrier', 'The charts still show every carrier. Each one adds a line with the picked carrier against all carriers.')
     if (sc.focus === 'customer') h += list('customer', 'Highlight a customer', 'Picked customers stand out in every chart, with their numbers against all customers.')
     document.getElementById('fDyn').innerHTML = h
@@ -1649,7 +1928,6 @@ export function mountWaitingOverview(host, data, opts = {}) {
   handle.addEventListener('click', () => (side.classList.contains('open') ? closeSide(true) : openSide()))
   side.addEventListener('mouseleave', () => { if (side.contains(document.activeElement) && document.activeElement.type === 'date') return; hideT = setTimeout(() => closeSide(), 500) })
   side.addEventListener('mouseenter', () => clearTimeout(hideT))
-  document.getElementById('openFilters').addEventListener('click', () => { openSide(); side.querySelector('.seg')?.focus() })
   document.getElementById('sideClose').addEventListener('click', () => { pinned = false; document.getElementById('pin').setAttribute('aria-pressed', 'false'); closeSide(true) })
   document.getElementById('pin').addEventListener('click', (e) => { pinned = !pinned; e.currentTarget.setAttribute('aria-pressed', pinned) })
   side.addEventListener('click', (e) => {
@@ -1667,7 +1945,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
   function toggle(set, v) { set.has(v) ? set.delete(v) : set.add(v) }
   listen(document, 'click', (e) => {
     const rm = e.target.closest('[data-rm]')
-    if (rm) { const [k, ...rest] = rm.dataset.rm.split(':'); const v = rest.join(':'); if (k === 'all') return clearAll(); if (k === 'date') { S.from = DEFAULT_FROM; S.to = LAST } else FDEF[k]?.set.delete(v); return refresh() }
+    if (rm) { const [k, ...rest] = rm.dataset.rm.split(':'); const v = rest.join(':'); if (k === 'all') return clearAll(); if (k === 'parts') { PART_F.forEach((f) => FDEF[f].set.clear()); return refresh() } if (k === 'date') { S.from = DEFAULT_FROM; S.to = LAST } else FDEF[k]?.set.delete(v); return refresh() }
     const tab = e.target.closest('[data-tab]'); if (tab) { S.tab = tab.dataset.tab; renderPage(); if (!tab.closest('.rail')) window.scrollTo({ top: document.getElementById('panel').offsetTop - 10, behavior: reduced ? 'auto' : 'smooth' }); return }
     const go = e.target.closest('[data-goto]'); if (go) { gotoChart(go.dataset.goto); return }
     const ab = e.target.closest('[data-about]'); if (ab) { const el = document.getElementById('about-' + ab.dataset.about); el.hidden = !el.hidden; ab.setAttribute('aria-pressed', !el.hidden); return }
@@ -1716,8 +1994,8 @@ export function mountWaitingOverview(host, data, opts = {}) {
   document.getElementById('drawerClose').addEventListener('click', (e) => { e.stopPropagation(); closeDrawer() })
   function openTruck(id) {
     const r = ROWS.find((x) => x.id === id); if (!r) return
-    const R = REASONS[r.rs] || (r.cost ? REASONS.none : null)
-    const steps = STEPS.map((st) => ({ ...st, v: r[st.key] }))
+    const R = REASONS[r.crs || r.rs] || (r.cost ? REASONS.none : null)
+    const steps = STEPS.map((st) => ({ ...st, v: r[st.key], who: (r.cStep || CARRIER_STEP[r.reason]) === st.key ? 'carrier’s side' : 'ours' }))
     const mx = Math.max(60, ...steps.map((s) => s.v || 0))
     openDrawer('Truck visit', `Trailer ${r.trailer}`, `<dl class="kv">
       <dt>Carrier</dt><dd><button class="linkbtn" data-act="carrier:${esc(r.cg)}">${esc(r.cg)}</button></dd>
@@ -1727,13 +2005,13 @@ export function mountWaitingOverview(host, data, opts = {}) {
       <dt>Arrived</dt><dd>${clock(r.arrived)}</dd><dt>Left</dt><dd>${r.left ? clock(r.left) : 'Still on site'}</dd>
       <dt>Dock</dt><dd>${r.dock ? 'Dock ' + r.dock : 'No dock yet'}</dd>
       <dt>Time on site</dt><dd class="${r.onsite > FREE && r.pickup ? 't-bad' : ''}">${dur(r.onsite)}</dd>
-      <dt>Waiting charge</dt><dd class="${r.cost ? 't-bad' : ''}">${!r.pickup ? 'None (drop trailer)' : r.cost ? money(r.cost) : r.lateMin > 15 && r.onsite > FREE ? '$0: arrived more than 15 minutes late' : '$0'}</dd>
-      ${R ? `<dt>Reason</dt><dd>${esc(R.label)} <span class="pill ${R.side}">${SIDE_LABEL[R.side]}</span></dd><dt>Owner</dt><dd>${esc(R.owner)}</dd>` : ''}
-    </dl><h3 style="font-size:17px;margin:4px 0 10px">Where the time went</h3><div class="steps">${steps.map((s) => `<div class="steprow"><span>${s.label}</span><span class="stepbar"><i class="${s.v > s.max ? 'bad' : ''}" style="width:${s.v == null ? 0 : Math.max(2, (s.v / mx) * 100)}%"></i></span><span class="${s.v > s.max ? 't-bad' : ''}" style="text-align:right">${s.v == null ? '—' : dur(s.v)}</span></div>`).join('')}</div><p class="sub" style="margin-top:12px">Red steps are over their target. Tap the carrier or customer for their scorecard.</p>`)
+      <dt>Waiting charge</dt><dd class="${r.cost ? 't-bad' : ''}">${!r.pickup ? 'None (drop trailer)' : r.cost && r.disp ? `${money(r.cost + r.disp)}: <b>${money(r.cost)} ours</b>, ${money(r.disp)} on the carrier’s side to dispute` : r.cost ? money(r.cost) : r.disp ? `${money(r.disp)} on the carrier’s side: not counted, to dispute` : r.lateMin > 15 && r.onsite > FREE ? '$0: arrived more than 15 minutes late' : '$0'}</dd>
+      ${R ? `<dt>Reason given</dt><dd>${esc(R.label)} <span class="pill ${R.side}">${SIDE_LABEL[R.side]}</span></dd><dt>Owner</dt><dd>${esc(R.owner)}</dd>` : ''}${r.crs && r.cost ? `<dt>Our part</dt><dd>${esc(REASONS[r.rs].label)}, our biggest overrun</dd>` : ''}
+    </dl><h3 style="font-size:17px;margin:4px 0 10px">Where the time went</h3><div class="steps">${steps.map((s) => `<div class="steprow"><span>${s.label}${s.v > s.max ? `<small class="who"> · ${s.who}</small>` : ''}</span><span class="stepbar"><i class="${s.v > s.max ? 'bad' : ''}" style="width:${s.v == null ? 0 : Math.max(2, (s.v / mx) * 100)}%"></i></span><span class="${s.v > s.max ? 't-bad' : ''}" style="text-align:right">${s.v == null ? '—' : dur(s.v)}</span></div>`).join('')}</div><p class="sub" style="margin-top:12px">Red steps ran past the top of their target. A charge is split by those extra minutes: each step is ours, gate check-in included, except getting ready when the trailer failed its check or wasn’t pre-cooled.</p>`)
   }
   function openList(title, tag, rows, extra) {
     const top = rows.slice(0, 40)
-    openDrawer(tag, title, `<p class="sub" style="margin:0 0 10px">${rows.length} truck${rows.length === 1 ? '' : 's'}${rows.length > 40 ? ', the first 40 shown' : ''}. Tap one for its visit.</p><div class="list">${top.map((r) => `<button data-act="truck:${r.id}"><b>Trailer ${esc(r.trailer)} · ${esc(r.cg)}</b><b class="${r.cost ? 't-bad' : ''}">${r.cost ? money(r.cost) : dur(r.onsite)}</b><small>${esc(r.customer)} · ${fmtDay(r.day)} · ${extra ? extra(r) : 'on site ' + dur(r.onsite)}</small><small>${r.cost ? dur(r.onsite) : ''}</small></button>`).join('') || '<p class="sub">No trucks.</p>'}</div>`)
+    openDrawer(tag, title, `<p class="sub" style="margin:0 0 10px">${rows.length} truck${rows.length === 1 ? '' : 's'}${rows.length > 40 ? ', the first 40 shown' : ''}. Tap one for its visit.</p><div class="list">${top.map((r) => `<button data-act="truck:${r.id}"><b>Trailer ${esc(r.trailer)} · ${esc(r.cg)}</b><b class="${r.cost || r.disp ? 't-bad' : ''}">${r.cost || r.disp ? money(r.cost + r.disp) + (r.disp ? ` · ${money(r.disp)} to dispute` : '') : dur(r.onsite)}</b><small>${esc(r.customer)} · ${fmtDay(r.day)} · ${extra ? extra(r) : 'on site ' + dur(r.onsite)}</small><small>${r.cost ? dur(r.onsite) : ''}</small></button>`).join('') || '<p class="sub">No trucks.</p>'}</div>`)
   }
   
   // ---------- expand ----------
@@ -1777,7 +2055,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
   // ---------- tour ----------
   const TOUR = [
     { sel: '#tabs', title: 'Eight pages in the menu', text: 'Each page answers one part of the goal with five or more charts. A red number beside a page says how many of its charts flag a problem.' },
-    { sel: '#kpis', title: 'The four numbers that matter', text: 'Waiting charges, pickups past 2 hours, the share caused on our side, and time on site. Each compares with the same number of days just before, and the small bars show the last days. Tap one to open the chart behind it.' },
+    { sel: '#kpis', title: 'The four numbers that matter', text: 'Waiting charges on our side, pickups past 2 hours, the share of our charges with no reason yet, and time on site. Charges on the carrier’s side are never added in. Each compares with the same number of days just before, and the small bars show the last days. Tap one to open the chart behind it.' },
     { sel: '#handle', title: 'Filters hide at the left edge', text: 'Move the pointer to the left edge or tap Filters. Each page offers only the filters that fit its question. A filter from another page stays as a greyed chip marked “not used here”.', open: true },
     { sel: '#chips', title: 'What you are looking at', text: 'Chips show the dates and filters in use. Tapping a bar, a dot or a table row adds a chip too.' },
     { tab: 'cmd', sel: '#card-trend', title: 'The best of every page', text: 'The Command Center shows the most important chart from each page. “Open …” under a chart takes you to the rest of that page.' },
@@ -1785,7 +2063,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
     { tab: 'rt', sel: '#card-clock', title: 'Right now', text: 'Every truck on site, against the 2-hour line. Red is already costing $75 an hour; gold has under 30 minutes left.' },
     { tab: 'yard', sel: '#card-dumbbell', title: 'Where the free time goes', text: 'The widest gap between blue and red is the step that turns a normal visit into a charged one.' },
     { tab: 'dock', sel: '#card-heat', title: 'When the docks are full', text: 'Dark, red-outlined cells are the weekday hours when trucks wait for a dock. Book fewer trucks then.' },
-    { tab: 'cost', sel: '#card-pareto', title: 'Fix or dispute', text: 'Blue reasons are ours to fix. Gold reasons are on the carrier’s side, so dispute them on the invoice.' },
+    { tab: 'cost', sel: '#card-pareto', title: 'What we can fix', text: 'Blue reasons are ours to fix. Grey has no reason yet, so ask Shipping to pick one. Charges on the carrier’s side are never added in; they sit in the dispute card at the top.' },
     { tab: 'dig', sel: '#card-weeks', title: 'Did going digital pay off?', text: 'Charges for each pickup, from the paper week to now.' },
     { tab: 'cs', sel: '#card-custover', title: 'Customers kept waiting', text: 'Customers whose trucks most often go past 2 hours. Tap one for its scorecard, or pick it in Filters to highlight it in every chart.' },
     { tab: 'next', sel: '#card-acts', title: 'What to do next', text: 'Actions ranked by the money at stake, each with an owner and a link to the chart behind it.' },

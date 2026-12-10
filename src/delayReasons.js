@@ -18,10 +18,12 @@ export const REASONS = [
   { id: 'qa', label: 'Waiting for QA / USDA', step: 'inspection', owner: 'QA', carrier: false },
   { id: 'inspection', label: 'Failed load inspection', step: 'inspection', owner: 'Dock crew', carrier: false },
   { id: 'paperwork', label: 'Paperwork / release', step: 'checkout', owner: 'Shipping', carrier: false },
-  { id: 'driver', label: "Driver or carrier issue (carrier's side)", step: 'gateIn', owner: 'Carrier', carrier: true },
+  // Gate check-in is always on our side.
+  { id: 'gate', label: 'Slow gate check-in', step: 'gateIn', owner: 'Gate', carrier: false },
   { id: 'other', label: 'Other', step: null, owner: '—', carrier: false },
 ]
-export const reasonById = (id) => REASONS.find((r) => r.id === id)
+// 'driver' (driver missing paperwork) was retired; visits saved with it count as a slow gate check-in.
+export const reasonById = (id) => REASONS.find((r) => r.id === (id === 'driver' ? 'gate' : id))
 
 // Shipping is asked for a reason once a truck has been on site this long (minutes).
 export const ASK_AFTER_MIN = 90
