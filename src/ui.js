@@ -61,6 +61,19 @@ export const PURPOSE_STYLES = {
 // Status pill; an icon from icons.jsx may sit before the word (size 14).
 export const tag = 'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold'
 
+// Floor and desk modes (data-mode on <main>, sizes in index.css). `modeRow`: a tappable list row at the
+// mode's height and text size (56px / 17px on the floor, 44px / 15px at the desk). `floorCard`: the
+// floor's plain bordered card (1.5px edge, no shadow: reads better in glare). `filterPill(on)`: the desk
+// table filter chips, chosen = slate.
+export const modeRow =
+  'flex min-h-[var(--mode-row,44px)] items-center gap-3 rounded-xl border-[length:var(--mode-edge,1px)] border-hair bg-panel px-3.5 text-[length:var(--mode-text,15px)] ' +
+  'transition-colors duration-150 hover:bg-signal-tint'
+export const floorCard = 'rounded-2xl border-[1.5px] border-line bg-panel'
+export const filterPill = (on) =>
+  'inline-flex min-h-11 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[14px] font-semibold ' +
+  'transition-colors duration-150 ' +
+  (on ? 'border-signal bg-signal text-signal-ink' : 'border-line bg-panel text-ink hover:border-signal-bright hover:bg-signal-tint')
+
 // Native <dialog>: rounded, deep shadow, pops in; the backdrop dims and blurs.
 export const dialog =
   'm-auto rounded-2xl border border-hair bg-panel p-0 text-ink shadow-overlay open:animate-pop backdrop:bg-[rgba(15,30,58,0.55)] backdrop:backdrop-blur-[3px]'

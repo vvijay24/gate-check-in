@@ -234,8 +234,8 @@ export function todayBrief(entries, now, role, schedule = makeSampleSchedule(ent
         f.pastFree.length && `Ask the dock to load ${the(f.pastFree.length, 'truck')} past ${DETENTION.freeMin / 60} hours first.`,
       ]).slice(0, 3),
       nums: [
-        // Today's total from daySummary(): trucks today = left + on site + still to come.
-        { label: 'Trucks today', value: String(day.trucks), note: `${day.left} left, ${day.toCome} to come` },
+        // Today's total from daySummary(): trucks today = left + on site + still to come, all three in the note.
+        { label: 'Trucks today', value: String(day.trucks), note: `${day.left} left · ${day.onSite} on site · ${day.toCome} to come` },
         { label: 'On site', value: String(all), note: y ? `${y} in the yard` : undefined },
         { label: 'Waiting for order', value: w ? String(w) : 'None', tone: w ? 'warn' : undefined, note: w ? 'order not ready' : undefined },
         { label: 'Past booked time', value: f.notHere.length ? String(f.notHere.length) : 'None', tone: f.notHere.length ? 'bad' : undefined, note: f.notHere.length ? (f.noShows.length ? `not here, ${f.noShows.length} no-show` : 'not here yet') : undefined },

@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "./turnaround/theme.css";
 
+/* Tab rows that scroll sideways on small screens: still scroll by swipe, without a scrollbar under them. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Palette, type, depth and motion. Utilities read these variables (bg-panel, shadow-card,
    animate-pop …). Colors follow the truck turnaround kit (design/turnaround-kit/theme.css); dark mode
    follows the system setting, or data-theme on <html>. A new color token goes in all three places:
@@ -10,6 +18,9 @@
   /* Buttons, chips and labels: the same sans, bold. Headings that use it switch to the serif (below). */
   --font-display: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  /* Codes, times and counts (trailer #, order no., clock, timers): equal-width digits, so columns line up
+     and live timers don't jiggle. Use `font-mono` or the `code` class. */
+  --font-mono: "DM Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
   /* Kit palette: navy #16324F, navy-2 #3A6EA5, sky #8FB3D9, yolk #F2A900, teal #0E8A7E, red #C8102E */
   --color-page: #F6F7F9;
@@ -47,6 +58,12 @@
   --color-ok-soft: #E3F3EA;
   --color-danger: #C8102E;
   --color-danger-soft: #FBE7EA;
+  /* "Do this next": one orange panel per page for the single most urgent action. Orange means only
+     this; no chart or status uses it. Ink on soft is 7:1; the dot and edge reach 3:1 on white. */
+  --color-next: #EA580C;
+  --color-next-soft: #FDEEE6;
+  --color-next-edge: #F4C7B1;
+  --color-next-ink: #9A3412;
 
   /* Shipping desk live charts */
   --color-chart-live: #3A6EA5;
@@ -175,6 +192,7 @@
     --color-delivery: #7AA7E3; --color-delivery-soft: #1C2A3D; --color-pickup: #FFC233; --color-pickup-soft: #33290F;
     --color-drop: #2EC4B2; --color-drop-soft: #0F2E2B; --color-ok: #3DD07F; --color-ok-soft: #12301F;
     --color-danger: #FF5468; --color-danger-soft: #3A1820;
+    --color-next: #FB8A4C; --color-next-soft: #3A2014; --color-next-edge: #7A3A1C; --color-next-ink: #FFC4A3;
     --color-chart-live: #7AA7E3; --color-rail-text: #9FB6CF;
     --color-yard-order: #8A97AB; --color-yard-wait: #5B95DE; --color-yard-load: #BF8700; --color-yard-insp: #9B6BD6; --color-yard-ready: #1FA594;
     --dive-s0: #8A97AB; --dive-s1: #D9763B; --dive-s2: #5B95DE; --dive-s3: #CF5A9B; --dive-s4: #BF8700; --dive-s5: #9B6BD6; --dive-s6: #1FA594;
@@ -202,6 +220,7 @@
     --color-delivery: #7AA7E3; --color-delivery-soft: #1C2A3D; --color-pickup: #FFC233; --color-pickup-soft: #33290F;
     --color-drop: #2EC4B2; --color-drop-soft: #0F2E2B; --color-ok: #3DD07F; --color-ok-soft: #12301F;
     --color-danger: #FF5468; --color-danger-soft: #3A1820;
+    --color-next: #FB8A4C; --color-next-soft: #3A2014; --color-next-edge: #7A3A1C; --color-next-ink: #FFC4A3;
     --color-chart-live: #7AA7E3; --color-rail-text: #9FB6CF;
     --color-yard-order: #8A97AB; --color-yard-wait: #5B95DE; --color-yard-load: #BF8700; --color-yard-insp: #9B6BD6; --color-yard-ready: #1FA594;
     --dive-s0: #8A97AB; --dive-s1: #D9763B; --dive-s2: #5B95DE; --dive-s3: #CF5A9B; --dive-s4: #BF8700; --dive-s5: #9B6BD6; --dive-s6: #1FA594;
@@ -241,6 +260,19 @@ body {
   font-size: 15px;
   line-height: 1.45;
 }
+
+/* Two modes, set on <main> by the tab (App.jsx). Floor (Gate, Loading & Inspection): tablets, standing,
+   gloves, glare: 17px text, 56px rows and buttons, 1.5px card borders. Desk (Shipping, Overview,
+   Insights): seated, scanning many trucks: 15px text, 44px rows, tighter gaps. On a phone desk mode
+   grows to 16px text and 52px rows so targets stay easy to tap. Pages read these through ui.js. */
+[data-mode="floor"] { --mode-text: 17px; --mode-row: 56px; --mode-gap: 18px; --mode-edge: 1.5px; }
+[data-mode="desk"] { --mode-text: 15px; --mode-row: 44px; --mode-gap: 14px; --mode-edge: 1px; }
+@media (max-width: 639px) {
+  [data-mode="desk"] { --mode-text: 16px; --mode-row: 52px; --mode-gap: 14px; }
+}
+
+/* Codes and times: trailer #, order no., clock, timers. Equal-width digits and a slashed zero. */
+.code { font-family: var(--font-mono); font-variant-numeric: tabular-nums slashed-zero; letter-spacing: -0.01em; }
 
 /* Headings in the display font use the kit serif; buttons and labels stay sans. */
 :is(h1, h2, h3).font-display { font-family: var(--font-serif); font-weight: 600; }

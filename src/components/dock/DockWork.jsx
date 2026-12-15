@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import DoThisNext from '../DoThisNext'
 import * as ui from '../../ui'
 import { Icon } from '../../icons'
 import { clockTime, duration } from '../../time'
@@ -29,6 +31,11 @@ const ROLES = {
 const LOAD_PHASES = ['trailer', 'trailerFail', 'ready', 'loading']
 const COLOR = { load: 'var(--color-yard-load)', insp: 'var(--color-yard-insp)' }
 const TONE_TEXT = { ok: 'text-muted', window: 'text-warn-ink', late: 'text-danger' }
+// Floor mode: a dock or job card takes the colour of its timer (white, amber inside the window, red
+// past the limit), always beside the words ("5m left", "46m over").
+const CARD_TONE = { ok: 'border-hair bg-panel', window: 'border-warn-edge/40 bg-warn/40', late: 'border-danger/35 bg-danger-soft/60' }
+const BAR = { ok: 'bg-signal', window: 'bg-warn-edge', late: 'bg-danger' }
+const PILL = { ok: 'bg-signal-tint text-signal', window: 'bg-warn text-warn-ink', late: 'bg-danger-soft text-danger' }
 // "1:44" without AM/PM, for "Started 1:44".
 const shortClock = (ms) => clockTime(ms).replace(/\s?[AP]M$/i, '')
 const carrierOf = (e) => (e.truckName === 'Pickup' && e.customerPickupFor ? `${e.customerPickupFor} (own truck)` : e.truckName || '—')
@@ -71,6 +78,10 @@ function jobOf(e, now) {
   return {
     ...job,
     e,
+    phase,
+    stageLabel: stage?.label?.toLowerCase(),
+    // How much of the step's limit has gone, 0 to 1, for the time bars.
+    pct: stage ? Math.min(1, elapsed / (stage.max * MIN)) : 0,
     section,
     order,
     left,
@@ -166,16 +177,30 @@ function WhoScreen({ entries, role: savedRole, name: savedName, onStart, onCance
 }
 
 // ---------------------------------------------------------------- The docks
+// A thin bar of how much of the step's limit has gone: slate, amber inside the window, red past it.
+function TimeBar({ j, className = '' }) {
+  if (!j?.max) return null
+  return (
+    <span className={'block h-1.5 overflow-hidden rounded-full bg-track ' + className} aria-hidden="true">
+      <span className={'block h-full rounded-full ' + BAR[j.tone]} style={{ width: `${Math.round(j.pct * 100)}%` }} />
+    </span>
+  )
+}
+
 function DockWall({ entries, jobs, onRun }) {
   const byDock = new Map(entries.filter(atDockNow).map((e) => [dockKey(e.dockDoor), e]))
   const jobById = new Map(jobs.map((j) => [j.e.id, j]))
+  const busy = DOCKS.filter((d) => byDock.has(dockKey(d))).length
   return (
-    <section aria-labelledby="dock-wall-title" className="on-chrome grid gap-4 rounded-2xl bg-chrome px-5 pt-4 pb-5 text-white shadow-card">
+    <section aria-labelledby="dock-wall-title" className={ui.floorCard + ' grid gap-4 px-5 pt-4 pb-5'}>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <h2 id="dock-wall-title" className="font-display text-[19px] font-bold">
-          The docks
+        <h2 id="dock-wall-title" className="font-display text-[22px] font-bold">
+          Docks
         </h2>
-        <ul className="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-rail-text" aria-label="Stripe colours">
+        <span className="text-[15px] text-muted">
+          {busy} busy, {DOCKS.length - busy} open
+        </span>
+        <ul className="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted" aria-label="Stripe colours">
           <li className="inline-flex items-center gap-1.5">
             <i className="inline-block h-2 w-4 rounded-full" style={{ background: COLOR.load }} aria-hidden="true" />
             Loading
@@ -191,37 +216,38 @@ function DockWall({ entries, jobs, onRun }) {
           const e = byDock.get(dockKey(d))
           const j = e && jobById.get(e.id)
           return (
-            <li key={d} className="grid content-start gap-2">
-              <span className="text-center font-display text-[34px] leading-none font-bold text-white/85" aria-hidden="true">
-                {d}
-              </span>
+            <li key={d} className="grid">
               {!e ? (
-                <div className="grid min-h-[132px] place-items-center rounded-xl border-2 border-dashed border-white/35 font-display text-[16px] font-bold">
-                  Open
-                  <span className="sr-only">: Dock {d}</span>
+                <div className="grid min-h-[150px] content-start gap-1 rounded-[14px] border-[1.5px] border-ok/30 bg-ok-soft px-3 py-2.5 text-ok">
+                  <b className="font-display text-[18px] leading-tight">Dock {d}</b>
+                  <span className="mt-auto flex items-center gap-1.5 text-[15px] font-bold">
+                    <Icon name="done" size={16} />
+                    Open
+                  </span>
                 </div>
               ) : j ? (
                 <button
                   type="button"
                   onClick={() => onRun(j)}
                   aria-label={`Dock ${d}, trailer ${e.trailerNumber}, ${loadSummary(e)}: ${j.label}${j.time ? `, ${j.time}` : ''}`}
-                  className="grid min-h-[132px] cursor-pointer content-start gap-1 overflow-hidden rounded-xl bg-panel px-3 pt-0 pb-2.5 text-left text-ink shadow-card transition-transform duration-150 hover:-translate-y-0.5"
+                  className={
+                    'grid min-h-[150px] cursor-pointer content-start gap-1 overflow-hidden rounded-[14px] border-[1.5px] px-3 pt-0 pb-2.5 text-left text-ink transition-[transform,border-color] duration-150 hover:-translate-y-0.5 hover:border-signal-bright ' +
+                    CARD_TONE[j.tone]
+                  }
                 >
                   <span className="-mx-3 mb-1.5 block h-1.5" style={{ background: COLOR[j.section] }} aria-hidden="true" />
-                  <b className="truncate font-display text-[17px] leading-tight">{e.trailerNumber}</b>
+                  <b className="font-display text-[18px] leading-tight">Dock {d}</b>
+                  <span className="code truncate text-[16px] font-medium">{e.trailerNumber}</span>
                   <span className="truncate text-[13px] text-muted">{carrierOf(e)}</span>
                   <span className="truncate text-[13px] font-semibold text-ink">{palletLine(e)}</span>
-                  {productLine(e) && (
-                    <span className="line-clamp-2 text-[12.5px] leading-snug text-ink" title={productLine(e)}>
-                      {productLine(e)}
-                    </span>
-                  )}
                   <span className="mt-1 text-[14px] font-bold text-signal">{j.label}</span>
-                  {j.time && <span className={'text-[13px] font-semibold tabular-nums ' + TONE_TEXT[j.tone]}>{j.time}</span>}
+                  {j.time && <span className={'code text-[14px] font-medium ' + TONE_TEXT[j.tone]}>{j.time}</span>}
+                  <TimeBar j={j} className="mt-1" />
                 </button>
               ) : (
-                <div className="grid min-h-[132px] content-start gap-1 rounded-xl bg-panel/90 px-3 py-2.5 text-ink">
-                  <b className="truncate font-display text-[17px] leading-tight">{e.trailerNumber}</b>
+                <div className="grid min-h-[150px] content-start gap-1 rounded-[14px] border-[1.5px] border-hair bg-panel px-3 py-2.5 text-ink">
+                  <b className="font-display text-[18px] leading-tight">Dock {d}</b>
+                  <span className="code truncate text-[16px] font-medium">{e.trailerNumber}</span>
                   <span className="truncate text-[13px] text-muted">{carrierOf(e)}</span>
                   <span className="truncate text-[13px] font-semibold text-ink">{palletLine(e)}</span>
                   {productLine(e) && (
@@ -230,7 +256,6 @@ function DockWall({ entries, jobs, onRun }) {
                     </span>
                   )}
                   <span className="mt-1 text-[13px] font-semibold text-ok">Released, waiting for the gate</span>
-                  <span className="sr-only">Dock {d}</span>
                 </div>
               )}
             </li>
@@ -257,40 +282,93 @@ const SECTION = {
   },
 }
 
-function JobRow({ j, dark, onRun }) {
+// The two steps of each section, and where a job's phase puts it: done, now (in progress), failed or
+// to do. Loading: trailer checked → loading; Inspection: inspected → released.
+const STEPS = {
+  load: ['Trailer checked', 'Loading'],
+  insp: ['Inspected', 'Released'],
+}
+const STEP_STATE = {
+  trailer: ['now', 'todo'],
+  trailerFail: ['failed', 'todo'],
+  ready: ['done', 'todo'],
+  loading: ['done', 'now'],
+  inspect: ['now', 'todo'],
+  failed: ['failed', 'todo'],
+  passed: ['done', 'now'],
+}
+const STEP_LOOK = {
+  done: ['bg-ok-soft text-ok', 'done', 'done'],
+  now: ['bg-signal-tint text-signal', 'speed', 'in progress'],
+  failed: ['bg-danger-soft text-danger', 'failed', 'failed'],
+  todo: ['bg-field text-muted', null, 'to do'],
+}
+
+function StepStrip({ j }) {
+  const states = STEP_STATE[j.phase] ?? ['todo', 'todo']
+  return (
+    <ol className="grid grid-cols-2 gap-2 text-[14px] font-semibold" aria-label="Steps">
+      {STEPS[j.section].map((label, i) => {
+        const [cls, icon, words] = STEP_LOOK[states[i]]
+        return (
+          <li key={label} className={'flex min-h-9 items-center justify-center gap-1.5 rounded-[10px] px-2 text-center ' + cls}>
+            {icon && <Icon name={icon} size={16} />}
+            {label}
+            <span className="sr-only">: {words}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+// One job as a floor-mode card: dock and timer pill, trailer and carrier, the load, what it needs, the
+// two steps, the time bar, and one full-width next-step button pinned to the bottom.
+function JobCard({ j, dark, onRun }) {
   const e = j.e
   return (
-    <li className="grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2 py-3.5 sm:grid-cols-[48px_minmax(0,1fr)_auto]">
-      <span className="grid size-12 place-items-center rounded-xl bg-chrome font-display text-[20px] font-bold text-white" aria-label={`Dock ${e.dockDoor}`}>
-        {e.dockDoor}
-      </span>
-      <div className="min-w-0">
-        <b className="block truncate text-[16px] leading-snug">
-          {e.trailerNumber} <span className="font-normal text-muted">{carrierOf(e)}</span>
-        </b>
-        <span className="block truncate text-[14px] text-ink" title={loadSummary(e)}>
-          <b className="font-semibold">{palletLine(e)}</b>
-          {productLine(e) && ` · ${productLine(e)}`}
-        </span>
-        {j.problem ? (
-          <span className="block text-[14px] font-semibold text-danger">
-            {j.problem}
-            <span className="font-normal text-muted">{j.order}</span>
-          </span>
-        ) : (
-          <span className="block text-[14px] text-muted">
-            {j.need}
-            {j.order}
-          </span>
-        )}
+    <li className={'flex flex-col gap-2.5 rounded-[14px] border-[1.5px] p-4 ' + CARD_TONE[j.tone]}>
+      <div className="flex items-center gap-2">
+        <span className="flex-1 text-[15px] font-bold text-muted">Dock {e.dockDoor}</span>
         {j.time && (
-          <span className={'block text-[13px] font-semibold tabular-nums ' + TONE_TEXT[j.tone]}>
-            {j.time} of {j.max} min
+          <span className={ui.tag + ' gap-1.5 px-3 py-1 text-[14px] ' + PILL[j.tone]}>
+            <span aria-hidden="true" className={'size-2 rounded-full ' + BAR[j.tone]} />
+            <span className="code">{j.time}</span>
           </span>
         )}
       </div>
-      <button type="button" onClick={() => onRun(j)} className={(dark ? ui.btnSmallPrimary : ui.btnSmall) + ' col-start-2 w-full sm:col-start-3 sm:w-auto sm:min-w-[190px]'}>
-        <Icon name={j.icon} size={18} />
+      <div className="min-w-0">
+        <b className="code block truncate text-[22px] leading-tight font-medium">{e.trailerNumber}</b>
+        <span className="block truncate text-[15px] text-muted">
+          {carrierOf(e)}
+          {e.pickupNumber && (
+            <>
+              , <span className="code">{e.pickupNumber}</span>
+            </>
+          )}
+        </span>
+      </div>
+      <span className="block text-[15px] text-ink" title={loadSummary(e)}>
+        <b className="font-semibold">{palletLine(e)}</b>
+        {productLine(e) && `, ${productLine(e)}`}
+      </span>
+      {j.problem ? (
+        <span className="flex items-start gap-1.5 text-[15px] font-semibold text-danger">
+          <Icon name="warning" size={18} className="mt-0.5" />
+          {j.problem}
+        </span>
+      ) : (
+        <span className="text-[15px] text-muted">{j.need}</span>
+      )}
+      <StepStrip j={j} />
+      {j.max && (
+        <div className="flex items-center gap-3">
+          <TimeBar j={j} className="h-2 flex-1" />
+          <span className="text-[13px] text-muted">{j.max}-min limit</span>
+        </div>
+      )}
+      <button type="button" onClick={() => onRun(j)} className={(dark ? ui.btnPrimary : ui.btn) + ' mt-auto w-full'}>
+        <Icon name={j.icon} size={22} />
         {j.label}
       </button>
     </li>
@@ -301,28 +379,28 @@ function JobSection({ id, jobs, mine, onRun }) {
   const s = SECTION[id]
   const late = jobs.filter((j) => j.tone === 'late').length
   return (
-    <section aria-labelledby={`jobs-${id}-title`} className={ui.card + ' min-w-0 overflow-hidden'}>
+    <section aria-labelledby={`jobs-${id}-title`} className={ui.floorCard + ' min-w-0 overflow-hidden'}>
       <span className="block h-1.5" style={{ background: COLOR[id] }} aria-hidden="true" />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 pt-4">
         <span className={`grid size-10 shrink-0 place-items-center rounded-xl mg-chip mg-${id}`}>
           <Icon name={s.icon} />
         </span>
-        <h2 id={`jobs-${id}-title`} className="font-display text-[20px] leading-tight font-bold">
+        <h2 id={`jobs-${id}-title`} className="font-display text-[22px] leading-tight font-bold">
           {s.title} <span className="font-body text-[17px] font-semibold text-muted">({jobs.length})</span>
         </h2>
         {late > 0 && <span className="text-[15px] font-bold text-danger">{late} late</span>}
         {mine && <span className={ui.tag + ' ml-auto bg-signal-tint text-signal'}>Your jobs</span>}
       </div>
-      <p className="px-5 pt-1 text-[14px] text-muted">{s.sub}</p>
+      <p className="px-5 pt-1 text-[15px] text-muted">{s.sub}</p>
       {jobs.length ? (
-        <ol className="divide-y divide-hair px-5 pb-1">
+        <ol className="grid gap-3 p-4 sm:px-5 sm:pb-5">
           {jobs.map((j, i) => (
-            <JobRow key={j.e.id} j={j} dark={mine && i === 0} onRun={onRun} />
+            <JobCard key={j.e.id} j={j} dark={mine && i === 0} onRun={onRun} />
           ))}
         </ol>
       ) : (
-        <p className="flex items-start gap-2 px-5 pt-3 pb-5 text-[15px] text-muted">
-          <Icon name="info" size={18} className="mt-0.5" />
+        <p className="m-4 flex min-h-[72px] items-start gap-3 rounded-[14px] border-[1.5px] border-dashed border-line px-4 py-4 text-[16px] text-muted sm:mx-5 sm:mb-5">
+          <Icon name="info" size={20} className="mt-0.5 shrink-0" />
           {s.empty}
         </p>
       )}
@@ -334,8 +412,8 @@ function JobSection({ id, jobs, mine, onRun }) {
 function Folded({ id, title, children }) {
   const [open, setOpen] = useState(false)
   return (
-    <section className={ui.card + ' overflow-hidden'}>
-      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)} className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-5 py-3 text-left transition-colors duration-150 hover:bg-signal-tint">
+    <section className={ui.floorCard + ' overflow-hidden'}>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)} className="flex min-h-[60px] w-full cursor-pointer items-center gap-3 px-5 py-3 text-left transition-colors duration-150 hover:bg-signal-tint">
         <Icon name="chevron" size={18} className={'text-signal transition-transform duration-150 ' + (open ? 'rotate-90' : '')} />
         <b className="font-display text-[17px]">{title}</b>
       </button>
@@ -363,6 +441,10 @@ export function DockWork({ entries, onEdit, onCheckOut, onSaveInspection, onSave
     const t = setInterval(() => setNow(Date.now()), 15000)
     return () => clearInterval(t)
   }, [])
+
+  // The person on duty sits in the navy header (App.jsx keeps an empty #duty-slot there on this tab).
+  const [slot, setSlot] = useState(null)
+  useEffect(() => setSlot(document.getElementById('duty-slot')), [])
 
   const start = (r, n) => {
     setRole(r)
@@ -393,6 +475,19 @@ export function DockWork({ entries, onEdit, onCheckOut, onSaveInspection, onSave
     else setReleasingId(j.e.id)
   }
   const close = () => setOpen(null)
+
+  // "Do this next": the first job when it has a problem (a failed check) or is past its limit.
+  const top = jobs[0]
+  const nextUp =
+    top && (top.problem || top.tone === 'late')
+      ? {
+          title: top.problem
+            ? `Dock ${top.e.dockDoor}: ${top.problem}.`
+            : `Dock ${top.e.dockDoor} is ${top.time} its ${top.stageLabel} limit.`,
+          detail: `Trailer ${top.e.trailerNumber}, ${carrierOf(top.e)}. Next step: ${top.label}.`,
+          action: { label: top.label, icon: top.icon, onClick: () => run(top) },
+        }
+      : {}
 
   if (!role || !name || asking)
     return <WhoScreen entries={entries} role={role} name={name} onStart={start} onCancel={role && name ? () => setAsking(false) : undefined} />
@@ -441,24 +536,45 @@ export function DockWork({ entries, onEdit, onCheckOut, onSaveInspection, onSave
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
       {releaseDialog}
+      {slot &&
+        createPortal(
+          <span className="inline-flex min-h-12 items-center gap-3 rounded-2xl border border-hair bg-panel py-1 pr-1.5 pl-3.5 shadow-card">
+            <Icon name={ROLES[role].icon} size={18} className="text-muted" />
+            <span className="leading-tight">
+              <span className="block text-[11px] font-semibold tracking-wide text-muted uppercase">{ROLES[role].label} on duty</span>
+              <b>{name}</b>
+            </span>
+            <button type="button" onClick={() => setAsking(true)} className={ui.btnGhost}>
+              Not you?
+            </button>
+          </span>,
+          slot,
+        )}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
           <h1 className="font-display text-[26px] leading-tight font-bold">
             {jobs.length} job{jobs.length === 1 ? '' : 's'} at the docks
           </h1>
-          <p className="text-[15px] text-muted">
+          <p className="text-[16px] text-muted">
             {late > 0 && <b className="text-danger">{late} running late. </b>}
-            Signed in as <b className="text-ink">{name}</b>, {ROLES[role].words}.{' '}
-            <button type="button" onClick={() => setAsking(true)} className={ui.btnGhost + ' -ml-1 px-2'}>
-              Not you?
-            </button>
+            Signed in as <b className="text-ink">{name}</b>, {ROLES[role].words}.
           </p>
         </div>
-        <div className="grid gap-0.5 text-right text-[14px]">
-          <span className="font-semibold">{nextToDock ? `Next to a dock: ${nextToDock.trailerNumber} (${carrierOf(nextToDock)})` : 'No trucks waiting for a dock'}</span>
+        <div className="grid gap-0.5 text-[15px] sm:text-right">
+          <span className="font-semibold">
+            {nextToDock ? (
+              <>
+                Next to a dock: <span className="code">{nextToDock.trailerNumber}</span> ({carrierOf(nextToDock)})
+              </>
+            ) : (
+              'No trucks waiting for a dock'
+            )}
+          </span>
           <span className="text-muted">{released} released, waiting for the gate</span>
         </div>
       </div>
+
+      <DoThisNext {...nextUp} />
 
       <DockWall entries={entries} jobs={jobs} onRun={run} />
 

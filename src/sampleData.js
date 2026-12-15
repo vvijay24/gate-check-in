@@ -13,6 +13,7 @@ import { DOCKS } from './yard'
 import { CHECK_NAMES, LOAD_CHECKS, TRAILER_CHECKS } from './inspectionChecks'
 import { addSampleLoadSheets } from './loadSheet'
 import { addSampleReasons } from './delayReasons'
+import { FIRST_HOUR, LAST_HOUR, PER_HOUR } from './appointments'
 
 const DAYS = 91
 // Also used by the sample booking schedule (schedule.js).
@@ -142,6 +143,8 @@ export function makeSampleEntries(now = Date.now()) {
 
   const entries = []
   const doorFree = DOCKS.map(() => 0)
+  // Bookings taken per day and hour: the booking rules allow PER_HOUR trucks an hour (appointments.js).
+  const booked = new Map()
   let n = 0
   for (let d = 0; d < DAYS; d++) {
     const dayStart = new Date(firstDay)
@@ -206,8 +209,18 @@ export function makeSampleEntries(now = Date.now()) {
       e.customerPickupFor = pick(CUSTOMERS)
       if (!drop) {
         const offset = bookingOffset(random)
-        const appt = Math.min(23 * 60 + 45, Math.max(0, Math.round((minute + offset) / 15) * 15))
-        e.appointmentTime = `${pad(Math.floor(appt / 60))}:${pad(appt % 60)}`
+        const want = Math.round((minute + offset) / 15) * 15
+        // The quarter hour it would have booked, or the nearest one in an hour with room, inside booking
+        // hours. When none is free nearby, the truck came without a booking. No random draws, so the rest
+        // of the sample stays the same.
+        const appt = [0, -15, 15, -30, 30, -45, 45]
+          .map((d) => want + d)
+          .find((m) => m >= FIRST_HOUR * 60 && m < (LAST_HOUR + 1) * 60 && (booked.get(`${e.dateIn} ${Math.floor(m / 60)}`) ?? 0) < PER_HOUR)
+        if (appt != null) {
+          const key = `${e.dateIn} ${Math.floor(appt / 60)}`
+          booked.set(key, (booked.get(key) ?? 0) + 1)
+          e.appointmentTime = `${pad(Math.floor(appt / 60))}:${pad(appt % 60)}`
+        }
       }
 
       let depart

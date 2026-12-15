@@ -4,15 +4,25 @@ Go through this before saying a UI change is done. Report anything you couldn't 
 
 ## Fit
 - [ ] Reuses an existing pattern / component / `ui.js` class where one fits; nothing restyled from scratch.
-- [ ] Colors are tokens in `index.css` `@theme` (light only; there is no dark theme to update).
+- [ ] Colors are tokens in `index.css` `@theme`, with dark values added in both dark blocks.
 - [ ] Wording matches the app: Dock (not Door), Gate · In / Gate · Out (one gate), Order No, Carrier, Customer.
 - [ ] One primary (slate) action per area; secondary actions use `btn`/`btnSmall`, minor ones `btnGhost`;
       destructive actions confirm.
 - [ ] `signal` is used only for actions, selection and focus — never to mean a status (use `warn` / `warn-edge`).
 
 ## Look
-- [ ] Cards use the calm-modern surface (`rounded-2xl border-hair shadow-card`) and `CardHead` / `Card`
-      with a tinted strip; no heavy 2px borders outside form fields.
+- [ ] The page keeps its mode (SKILL.md §2, "Two modes"): floor pages (Gate, Loading & Inspection) use
+      `floorCard`, 56px buttons and 72px rows; desk pages (Shipping, Overview, Insights) use the light side
+      panel, 44px rows and filter pills. No navy rails.
+- [ ] At most one orange "Do this next" on the page, and orange used for nothing else.
+- [ ] Trailer numbers, order numbers and times are in DM Mono (`code`).
+- [ ] Red is rare: at most one red thing per row, and only for money (waiting charges) or a late booking.
+      Other "over target" values are amber, with the target written next to them.
+- [ ] One status pill style (thin border, soft tint, icon + words); no solid dark pills.
+- [ ] No fact shown twice in one row (e.g. "Ready for a dock" in both Status and Dock).
+- [ ] Money has its own right-aligned DM Mono column, with the total for the list above the table.
+- [ ] Cards use the calm-modern surface (`rounded-2xl border-hair shadow-card`, or `floorCard` on floor
+      pages) and `CardHead` / `Card` with a tinted strip; no heavy 2px borders outside form fields.
 - [ ] Radius, spacing and shadow come from the scale in SKILL.md §2 (`gap-6` between cards, `p-4`/`p-5` bodies).
 - [ ] Icons come from the `ICONS` map in `src/icons.jsx`, sit beside a word, and are `aria-hidden`;
       icon-only buttons have an `aria-label`; no emoji status marks.
@@ -22,7 +32,10 @@ Go through this before saying a UI change is done. Report anything you couldn't 
 
 ## States
 - [ ] Empty state says why and what to do next.
-- [ ] Long lists are capped (5–7 rows) with Show all / Show more.
+- [ ] Long lists are capped (5–7 rows) with Show all / Show more, and the count line says what is on
+      screen ("Showing 7 of 12"), not the whole list.
+- [ ] Filters show what is on: a chosen drop-down is outlined, each active filter is a removable chip,
+      **Clear filters** appears; a date box shows the day in view, never an empty placeholder.
 - [ ] Missing values show `—` or a word, never a blank cell or "NaN" / "undefined".
 - [ ] Works with sample data and with no data.
 

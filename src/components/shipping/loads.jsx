@@ -137,7 +137,7 @@ export function LoadSheetsSection({ entries, now }) {
       </div>
       <Card icon="log" title="Load sheets" sub="Out-of-range boxes first, then the newest">
         {rows.length ? (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className={ui.table + ' min-w-[880px]'}>
               <thead>
                 <tr>

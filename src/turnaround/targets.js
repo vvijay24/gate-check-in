@@ -18,6 +18,10 @@ export const STAGE_TARGETS = [
 // Time at the door (pre-load + load + inspection) and gate to gate (all seven stages; 65–130 before the
 // "Waiting for order" stage was added, widened by its 15 min).
 export const DOCK_TARGET = { min: 45, max: 85 }
+// The daily report splits METRICS.md's "Gate checkout" (inspection passed → checked out) in two, so the
+// inspector's release isn't counted as the guard's time: Release (passed → released, 7–10 min, as on
+// the stage timers) and Gate checkout (released → checked out, the 3–5 min above).
+export const RELEASE_TARGET = { key: 'release', label: 'Release by the inspector', min: 7, max: 10 }
 export const G2G_TARGET = { min: 65, max: 145 }
 
 // Arrival within ±15 min of the appointment counts as on time.

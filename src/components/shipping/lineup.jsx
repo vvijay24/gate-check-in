@@ -75,96 +75,112 @@ export function planDocks(entries, line, now) {
   return { rows, next, freeIn }
 }
 
-function LineRow({ r, now, onAssignDock, onMoveUp }) {
+const WORDS = ['', 'first', 'first two', 'first three', 'first four', 'first five', 'first six']
+
+// One truck in line, as a table row: number, trailer (with its waiting-charge pill), carrier, load,
+// booked time, when its order was ready, and its dock: "open now", or which dock and when. View only: the
+// dock is assigned from Needs action or the dock tile, so the same action isn't offered in three places.
+function LineRow({ r, now, onMoveUp }) {
   const e = r.e
   const booked = bookedMs(e)
   const charge = detentionState(e, now)
+  const td = 'px-4 py-2.5'
   return (
-    <li className="grid grid-cols-[48px_minmax(0,1fr)] items-center gap-x-3.5 gap-y-2 py-3.5 sm:grid-cols-[48px_minmax(0,1fr)_auto]">
-      <span className="grid size-12 place-items-center rounded-xl bg-chrome font-display text-[20px] font-bold text-white">
-        <span className="sr-only">Number </span>
-        {r.n}
-      </span>
-      <div className="min-w-0">
-        <b className="block truncate text-[16px] leading-snug">
-          {e.trailerNumber} <span className="font-normal text-muted">{entryCarrier(e)}</span>
-        </b>
-        <span className="block truncate text-[14px] text-ink">
-          <b className="font-semibold">{palletLine(e)}</b>
-          {productLine(e) && ` · ${productLine(e)}`}
-        </span>
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-muted">
-          <span>
-            {Number.isFinite(booked) ? `Booked ${clock12(e.appointmentTime)}` : 'No booking'}, order ready {duration(now - e.orderReadyAt)} ago
+    <tr className="border-b border-hair align-middle transition-colors duration-150 hover:bg-signal-tint/60">
+      <td className={td + ' code text-muted'}>{r.n}</td>
+      <td className={td}>
+        <b className="code block font-medium whitespace-nowrap">{e.trailerNumber}</b>
+        {charge && (
+          <span className={ui.tag + ' mt-0.5 ' + DETENTION_TAG[charge.level]}>
+            <Icon name={DETENTION_ICON[charge.level]} size={14} />
+            {charge.text}
           </span>
-          {charge && (
-            <span className={ui.tag + ' ' + DETENTION_TAG[charge.level]}>
-              <Icon name={DETENTION_ICON[charge.level]} size={14} />
-              {charge.text}
+        )}
+      </td>
+      <td className={td + ' max-w-[170px]'}>{entryCarrier(e)}</td>
+      <td className={td + ' max-w-[360px] leading-snug'}>
+        {palletLine(e)}
+        {productLine(e) && ` · ${productLine(e)}`}
+      </td>
+      <td className={td + ' code whitespace-nowrap'}>{Number.isFinite(booked) ? clock12(e.appointmentTime) : 'No booking'}</td>
+      <td className={td + ' whitespace-nowrap'}>{duration(now - e.orderReadyAt)} ago</td>
+      <td className={td}>
+        <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+          {r.inMin === 0 ? (
+            <span>
+              <b>Dock {r.dock}</b> <span className="font-semibold text-ok">open now</span>
+            </span>
+          ) : (
+            <span>
+              <b>Dock {r.dock}</b> <span className="text-muted">in about {estimate(r.inMin)}</span>
             </span>
           )}
-        </span>
-      </div>
-      <div className="col-start-2 flex flex-wrap items-center gap-2 sm:col-start-3 sm:justify-end">
-        {r.inMin === 0 ? (
-          <button type="button" onClick={() => onAssignDock(e.id, r.dock)} className={ui.btnSmallPrimary} aria-label={`Assign trailer ${e.trailerNumber} to Dock ${r.dock}`}>
-            <Icon name="dock" size={18} />
-            Assign Dock {r.dock}
-          </button>
-        ) : (
-          <span className="grid text-right leading-tight">
-            <b className="text-[15px]">Dock {r.dock}</b>
-            <span className="text-[13px] text-muted tabular-nums">in about {estimate(r.inMin)}</span>
-          </span>
-        )}
-        {/* Only when the page passes onMoveUp (switched off for now in ShippingPage). */}
-        {r.n > 1 && onMoveUp && (
-          <button type="button" onClick={() => onMoveUp(e.id)} className={ui.btnSmall} aria-label={`Move trailer ${e.trailerNumber} up to number ${r.n - 1}`}>
-            <Icon name="moveUp" size={18} />
-            Move up
-          </button>
-        )}
-      </div>
-    </li>
+          {/* Only when the page passes onMoveUp (switched off for now in ShippingPage). */}
+          {r.n > 1 && onMoveUp && (
+            <button type="button" onClick={() => onMoveUp(e.id)} className={ui.btnSmall} aria-label={`Move trailer ${e.trailerNumber} up to number ${r.n - 1}`}>
+              <Icon name="moveUp" size={18} />
+              Move up
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
   )
 }
 
-export function LineUp({ entries, plan, now, onAssignDock, onMoveUp, sampleLoaded, onFillDocks }) {
+// Waiting for a dock, as in the Shipping mockup: a table of the line, and a foot line on the order and on
+// everyone on site (`foot`).
+export function LineUp({ entries, plan, now, onMoveUp, sampleLoaded, onFillDocks, foot }) {
   const { rows } = plan
   const busy = occupiedDocks(entries).size
   const allBusy = busy >= DOCKS.length
   const soonest = rows.find((r) => r.inMin > 0)
+  const openFor = rows.filter((r) => r.inMin === 0).length
+  const th = 'px-4 py-2 text-left text-[13px] font-semibold text-muted whitespace-nowrap'
   return (
-    <section aria-labelledby="lineup-title" className={ui.card + ' min-w-0 px-5 pt-4 pb-2'}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 id="lineup-title" className="flex items-center gap-2.5 font-display text-[19px] font-bold">
-          <span className="mg-chip mg-time grid size-9 shrink-0 place-items-center rounded-[10px]" aria-hidden="true">
-            <Icon name="lineup" size={20} />
-          </span>
+    <section aria-labelledby="lineup-title" className="min-w-0 overflow-hidden rounded-xl border border-hair bg-panel shadow-card">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
+        <h3 id="lineup-title" className="text-[17px] font-bold">
           Waiting for a dock
-          {rows.length > 0 && <span className="font-body text-[17px] font-semibold text-muted">({rows.length})</span>}
         </h3>
+        {rows.length > 0 && <span className="code rounded-md border border-line px-1.5 text-[12px] leading-[18px] text-muted">{rows.length}</span>}
         {rows.length > 0 && (
           <p className="text-[14px] text-muted">
             {allBusy
               ? `All ${DOCKS.length} docks are busy.${soonest ? ` The first should be free in about ${estimate(soonest.inMin)}.` : ''}`
-              : 'A dock is open for the first in line.'}
+              : `A dock is open for the ${WORDS[Math.min(openFor, 6)] || 'first'} in line. Assign it from Needs action or the dock tile.`}
           </p>
         )}
       </div>
       {rows.length ? (
         <>
-          <ol className="divide-y divide-hair">
-            {rows.map((r) => (
-              <LineRow key={r.e.id} r={r} now={now} onAssignDock={onAssignDock} onMoveUp={onMoveUp} />
-            ))}
-          </ol>
-          <p className="border-t border-hair py-2.5 text-[13px] text-muted">
+          <div className="relative overflow-x-auto">
+            <table className="w-full min-w-[900px] border-collapse text-[14px]">
+              <thead>
+                <tr className="border-y border-hair bg-field/70">
+                  <th className={th}>#</th>
+                  <th className={th}>Trailer</th>
+                  <th className={th}>Carrier</th>
+                  <th className={th}>Load</th>
+                  <th className={th}>Booked</th>
+                  <th className={th}>Order ready</th>
+                  <th className={th + ' text-right'}>Dock</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <LineRow key={r.e.id} r={r} now={now} onMoveUp={onMoveUp} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="px-4 py-2.5 text-[13px] text-muted">
             Booked trucks go first, by booked time, then trucks without a booking, by when their order was ready. Times are estimates from each dock&apos;s step timers.
+            {foot && ` ${foot}`}
           </p>
         </>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hair px-4 py-3">
           <p className="flex items-center gap-2 text-[15px] text-muted">
             <Icon name="done" size={18} className="text-ok" />
             No trucks waiting for a dock. A truck joins the line when its order is ready and every dock is busy.

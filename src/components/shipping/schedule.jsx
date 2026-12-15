@@ -14,7 +14,7 @@ const MIN = 60000
 const hourName = (h) => (h === 12 ? 'Noon' : `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`)
 const hourOf = (ms) => new Date(ms).getHours()
 
-// "32 trucks booked today. 16 are here, 2 are late. Next is Penske at 2:40 PM for Green Valley."
+// "32 trucks booked today. 16 have checked in, 2 are past their booked time. Next is Penske at 2:40 PM for Green Valley."
 // `dayName` (another day, e.g. "Thu Nov 12"): "24 trucks were booked on Thu Nov 12. 24 arrived, 3 of them late."
 export function scheduleSummary(schedule, byId, now, dayName) {
   const here = schedule.filter((a) => a.entryId).length
@@ -32,7 +32,7 @@ export function scheduleSummary(schedule, byId, now, dayName) {
   if (!schedule.length) return { line: 'No bookings for today yet.', late: 0 }
   return {
     late,
-    line: `${schedule.length} truck${schedule.length === 1 ? '' : 's'} booked today. ${here} ${here === 1 ? 'is' : 'are'} here, ${late} ${late === 1 ? 'is' : 'are'} late.${next ? ` Next is ${carrierOf(next)} at ${clock12(next.time)} for ${next.customer}.` : ''}`,
+    line: `${schedule.length} truck${schedule.length === 1 ? '' : 's'} booked today. ${here} ${here === 1 ? 'has' : 'have'} checked in, ${late} ${late === 1 ? 'is' : 'are'} past ${late === 1 ? 'its' : 'their'} booked time and not here.${next ? ` Next is ${carrierOf(next)} at ${clock12(next.time)} for ${next.customer}.` : ''}`,
   }
 }
 
@@ -120,9 +120,9 @@ function OrdersToStage({ schedule, now, onStage }) {
         <ul className="divide-y divide-hair px-5">
           {list.map((a) => (
             <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-              <b className="font-display tabular-nums">{clock12(a.time)}</b>
+              <b className="code font-medium">{clock12(a.time)}</b>
               <span className="min-w-0 flex-1">
-                <b>{a.orderNo}</b>, {a.carrier === 'Pickup' ? carrierOf(a) : `${a.customer}, ${carrierOf(a)}`} <span className="text-muted">({a.ms > now ? `in ${duration(a.ms - now)}` : 'due now'})</span>
+                <b className="code font-medium">{a.orderNo}</b>, {a.carrier === 'Pickup' ? carrierOf(a) : `${a.customer}, ${carrierOf(a)}`} <span className="text-muted">({a.ms > now ? `in ${duration(a.ms - now)}` : 'due now'})</span>
               </span>
               <StageButton a={a} onStage={onStage} />
             </li>
@@ -154,7 +154,7 @@ function OrdersToStage({ schedule, now, onStage }) {
 const FILTERS = [
   { id: 'all', label: 'All', test: () => true },
   { id: 'coming', label: 'Still to come', test: (a, s) => !a.entryId && s.key !== 'overdue' },
-  { id: 'late', label: 'Late or no-show', test: (a, s) => s.key === 'overdue' || s.key === 'late' },
+  { id: 'late', label: 'Came late or not here', test: (a, s) => s.key === 'overdue' || s.key === 'late' },
   { id: 'arrived', label: 'Arrived', test: (a) => !!a.entryId },
 ]
 const STATUS_TAG = { late: 'bg-danger-soft text-danger', overdue: 'bg-danger-soft text-danger', due: 'bg-signal-soft text-signal', onTime: 'bg-ok-soft text-ok', early: 'bg-ok-soft text-ok' }
@@ -187,7 +187,7 @@ function Appointments({ schedule, byId, now, onStage, onView, isToday }) {
         })}
       </div>
       {shown.length ? (
-        <div className="overflow-x-auto border-t border-hair">
+        <div className="relative overflow-x-auto border-t border-hair">
           <table className={ui.table + ' min-w-[860px]'}>
             <thead>
               <tr>
@@ -203,8 +203,8 @@ function Appointments({ schedule, byId, now, onStage, onView, isToday }) {
                 const exception = e || s.key === 'overdue' || s.key === 'due'
                 return (
                   <tr key={a.id} className={ui.tr + (s.key === 'due' ? ' bg-signal-tint' : '')}>
-                    <td className={ui.tdTight + ' font-display font-bold whitespace-nowrap tabular-nums'}>{clock12(a.time)}</td>
-                    <td className={ui.tdTight + ' whitespace-nowrap'}>{a.orderNo}</td>
+                    <td className={ui.tdTight + ' code font-medium whitespace-nowrap'}>{clock12(a.time)}</td>
+                    <td className={ui.tdTight + ' code whitespace-nowrap'}>{a.orderNo}</td>
                     <td className={ui.tdTight}>{carrierOf(a)}</td>
                     <td className={ui.tdTight}>{a.customer}</td>
                     <td className={ui.tdTight + ' whitespace-nowrap'}>{a.type === 'Drop Trailer' ? `${a.kind} drop trailer` : `${a.kind} ${a.pallets} pallets`}</td>

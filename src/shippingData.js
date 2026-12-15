@@ -5,11 +5,11 @@ import { isDrop } from './metrics'
 import { inYard, isReleased, awaitingRelease } from './handoff'
 import { checkedInAt, inspectionSavedAt } from './stages'
 import { detentionClockStart } from './detention'
-import { DETENTION, STAGE_TARGETS } from './turnaround/targets'
+import { DETENTION, RELEASE_TARGET, STAGE_TARGETS } from './turnaround/targets'
 import { yardStageAt } from './liveYard'
 
 const MIN = 60000
-const T = Object.fromEntries(STAGE_TARGETS.map((s) => [s.key, s]))
+const T = Object.fromEntries([...STAGE_TARGETS, RELEASE_TARGET].map((s) => [s.key, s]))
 export const ORDER_WAIT_MAX = T.orderWait.max
 
 export const average = (list) => {
@@ -187,7 +187,9 @@ export function dayReport(entries, day, now) {
       stage('preload', preloadMs),
       stage('load', loadMs),
       stage('inspection', inspectMs),
-      stage('checkout', (e) => gap(inspectionSavedAt(e), leftAt(e))),
+      // Release, then the gate: pickups only (a drop trailer is released to the yard and hooked hours later).
+      stage('release', (e) => (e.release?.toYard ? null : gap(inspectionSavedAt(e), e.release?.releasedAt))),
+      stage('checkout', (e) => (e.release?.toYard ? null : gap(e.release?.releasedAt, leftAt(e)))),
     ],
     exceptions,
     customers: customerRows(visits, now).slice(0, 5),

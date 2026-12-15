@@ -6,6 +6,7 @@ import { CARRIERS, CUSTOMERS } from '../../sampleData'
 import { HOURS, MINUTES, PER_HOUR, SLOTS_PER_DAY, hourOfTime, isOpenDay, msOf, takenAt, toBooking, weekStart } from '../../appointments'
 import { Tile, Tiles } from './parts'
 import { carrierOf } from './now'
+import { bookingsFromEntries } from '../../schedule'
 
 // Shipping → Appointments: book pickups for the coming days, and move or cancel them. One week at a time
 // (Monday to Sunday; Sunday is closed), an hour per row from 5 AM to 9 PM, PER_HOUR trucks an hour. Tap an
@@ -90,16 +91,34 @@ function WhenPicker({ days, list, value, onChange, exceptId, now, errors = {} })
             })}
           </div>
           {errors.hour && <p className={ui.errorText + ' mt-1'}>{errors.hour}</p>}
-          {value.hour != null && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-[13px] font-semibold text-muted">Minutes</span>
-              {MINUTES.map((m) => (
-                <Chip key={m} on={value.min === m} onClick={() => onChange({ ...value, min: m })} label={`${hourLabel(value.hour).split(' ')[0]}:${m}`}>
-                  :{m}
-                </Chip>
-              ))}
-            </div>
-          )}
+          {value.hour != null && (() => {
+            // Bookings already at each minute of this hour. Two trucks at the same minute is allowed (there
+            // are 6 docks), but the clerk should see it before picking.
+            const at = (m) => list.filter((x) => x.day === value.day && x.time === `${String(value.hour).padStart(2, '0')}:${m}` && x.id !== exceptId).length
+            const clock = (m) => `${hourLabel(value.hour).split(' ')[0]}:${m}`
+            const here = at(value.min)
+            return (
+              <>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 text-[13px] font-semibold text-muted">Minutes</span>
+                  {MINUTES.map((m) => {
+                    const n = at(m)
+                    return (
+                      <Chip key={m} on={value.min === m} onClick={() => onChange({ ...value, min: m })} label={`${clock(m)}${n ? `, ${n} already booked` : ', free'}`}>
+                        :{m}
+                        {n > 0 && <span className="text-[11px] font-medium text-muted">{n} booked</span>}
+                      </Chip>
+                    )
+                  })}
+                </div>
+                {here > 0 && (
+                  <p className="mt-1.5 text-[13px] text-warn-ink">
+                    {here === 1 ? 'Another truck is' : `${here} trucks are`} already booked at {clock(value.min)}. That's allowed with 6 docks, or pick a free minute.
+                  </p>
+                )}
+              </>
+            )
+          })()}
         </div>
       )}
     </>
@@ -142,7 +161,9 @@ function BookForm({ list, days, when, setWhen, onBook, now }) {
   }
   const missing = [!when.day && 'day', when.day && when.hour == null && 'time', !orderNo && 'Order No', !carrier && 'carrier', !customer && 'customer'].filter(Boolean)
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4 p-4">
+    // The fields scroll inside the panel; the Book button and "Still needed" stay pinned at the bottom.
+    <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
+      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4">
       <WhenPicker days={days} list={list} value={when} onChange={setWhen} now={now} errors={errors} />
       <div id="field-apptOrderNo">
         <label htmlFor="appt-order" className={fieldLabel}>
@@ -218,12 +239,15 @@ function BookForm({ list, days, when, setWhen, onBook, now }) {
           {carrierName(carrier)} already has {plural(sameCarrier.length, 'truck')} booked on {dayLabel(when.day)} ({sameCarrier.map((a) => clock12(a.time)).join(', ')}). Check it isn't the same order.
         </p>
       )}
-      <button type="submit" className={ui.btnSmallPrimary + ' min-h-13 w-full text-[16px]'}>
-        <Icon name="calendarCheck" size={19} />
-        {ready ? `Book · ${whenWords(when)}` : 'Book this truck'}
-      </button>
-      {missing.length > 0 && <p className="text-[13px] text-muted">Still needed: {missing.join(', ')}.</p>}
       <p className="rounded-xl bg-signal-tint px-3 py-2.5 text-[13px] text-muted">On the day, the booking shows on the Live board and in the day's list. When the truck checks in with this Order No, it counts as arrived.</p>
+      </div>
+      <div className="grid gap-1.5 border-t border-hair bg-panel px-4 pt-3 pb-4">
+        <button type="submit" className={ui.btnSmallPrimary + ' min-h-13 w-full text-[16px]'}>
+          <Icon name="calendarCheck" size={19} />
+          {ready ? `Book · ${whenWords(when)}` : 'Book this truck'}
+        </button>
+        {missing.length > 0 && <p className="text-[13px] text-muted">Still needed: {missing.join(', ')}.</p>}
+      </div>
     </form>
   )
 }
@@ -314,8 +338,19 @@ export function AppointmentsSection({ appointments: own, todayBookings = [], ent
   const panel = useRef(null)
   // Monday to Saturday; Sunday is closed, so it has no column.
   const days = Array.from({ length: 6 }, (_, i) => shiftDate(week, i))
-  const open = appointments.find((a) => a.id === openId)
-  const inWeek = appointments.filter((a) => a.day >= days[0] && a.day <= days[5])
+  // Days already gone show what happened: the bookings their trucks checked in with (view only), so a
+  // past day never reads "0 booked".
+  const fromPast = days
+    .filter((d) => d < today && isOpenDay(d))
+    .flatMap((d) => {
+      const made = new Set(own.filter((a) => a.day === d).map((a) => a.orderNo))
+      return bookingsFromEntries(entries, d)
+        .filter((b) => !made.has(b.orderNo))
+        .map((b) => ({ id: b.id, day: d, time: b.time, orderNo: b.orderNo, carrier: b.carrier, customer: b.customer, kind: b.kind, pallets: b.pallets, readOnly: true }))
+    })
+  const shownList = [...appointments, ...fromPast]
+  const open = shownList.find((a) => a.id === openId)
+  const inWeek = shownList.filter((a) => a.day >= days[0] && a.day <= days[5])
   const nowHour = new Date(now).getHours()
 
   const perDay = days.map((d) => inWeek.filter((a) => a.day === d).length)
@@ -388,7 +423,7 @@ export function AppointmentsSection({ appointments: own, todayBookings = [], ent
               <li>Sunday closed</li>
             </ul>
           </div>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <div className="grid min-w-[700px] grid-cols-[52px_repeat(6,minmax(0,1fr))] text-[12px]">
               <div className="border-b border-hair" />
               {days.map((d, i) => {
@@ -465,7 +500,7 @@ export function AppointmentsSection({ appointments: own, todayBookings = [], ent
           </div>
         </section>
 
-        <aside ref={panel} aria-labelledby="appt-panel" className={ui.card + ' scroll-mt-[calc(var(--header-h,114px)+20px)] overflow-hidden xl:sticky xl:top-[calc(var(--header-h,114px)+20px)]'}>
+        <aside ref={panel} aria-labelledby="appt-panel" className={ui.card + ' flex scroll-mt-[calc(var(--header-h,114px)+20px)] flex-col overflow-hidden xl:sticky xl:top-[calc(var(--header-h,114px)+20px)] xl:max-h-[calc(100dvh-var(--header-h,114px)-40px)]'}>
           <div className="flex items-center gap-3 bg-signal-tint px-4 py-3">
             <span className="grid size-9 place-items-center rounded-[10px] bg-panel text-signal shadow-card" aria-hidden="true">
               <Icon name={open ? 'calendar' : 'calendarCheck'} size={19} />
@@ -475,6 +510,7 @@ export function AppointmentsSection({ appointments: own, todayBookings = [], ent
             </h3>
           </div>
           {open ? (
+            <div className="min-h-0 flex-1 overflow-y-auto">
             <BookingPanel
               key={open.id + open.day + open.time}
               a={open}
@@ -489,6 +525,7 @@ export function AppointmentsSection({ appointments: own, todayBookings = [], ent
               }}
               onClose={() => setOpenId(null)}
             />
+            </div>
           ) : (
             <BookForm list={appointments} days={days} when={when} setWhen={setWhen} onBook={onBook} now={now} />
           )}

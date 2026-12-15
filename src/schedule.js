@@ -5,14 +5,15 @@
 import { arrivalMs, clock12, dayKey, duration, EARLY_GRACE_MIN, LATE_GRACE_MIN } from './time'
 import { CARRIERS, CUSTOMERS } from './sampleData'
 import { bookedPallets } from './loadSheet'
+import { PER_HOUR } from './appointments'
 
 const MIN = 60000
 // A booked truck more than this many minutes past its slot counts as a no-show.
 export const NO_SHOW_MIN = 120
 // An order should be staged (at the dock) this many minutes before its truck's slot.
 export const STAGE_BEFORE_MIN = 60
-// The last slot of the day: 7:40 PM.
-const LAST_SLOT = 19 * 60 + 40
+// The last slot of the day: 7:45 PM.
+const LAST_SLOT = 19 * 60 + 45
 
 const pad = (n) => String(n).padStart(2, '0')
 const hhmm = (ms) => {
@@ -90,17 +91,33 @@ export function makeSampleSchedule(entries, now = Date.now()) {
     }
   }
 
-  // Two trucks that should already be here: 40 and 150 minutes ago.
-  const nowMin = Math.floor((now - midnight) / MIN)
-  const overdue = [40, 150]
-    .filter((ago) => nowMin - ago >= 0)
-    .map((ago, i) => make(nowMin - ago, `SO-${51298 + i}`, seeded(daySeed * 7 + i + 1)))
+  // Bookings keep to the booking rules: quarter hours, PER_HOUR trucks an hour at most.
+  const taken = new Map()
+  const hourOf = (m) => Math.floor(m / 60)
+  const room = (m) => m >= 5 * 60 && (taken.get(hourOf(m)) ?? 0) < PER_HOUR
+  const take = (m) => taken.set(hourOf(m), (taken.get(hourOf(m)) ?? 0) + 1)
+  for (const a of arrived) take(Number(a.time.slice(0, 2)) * 60)
 
-  // Slots every 20 minutes from now until 7:40 PM, about 4 in 5 booked.
+  // Two trucks that should already be here: about 40 and 150 minutes ago (on the quarter hour at or
+  // before that, in an hour with room), so one is late and one is a no-show.
+  const nowMin = Math.floor((now - midnight) / MIN)
+  const overdue = []
+  ;[40, 150].forEach((ago, i) => {
+    const q = Math.floor((nowMin - ago) / 15) * 15
+    const m = [0, 15, 30, 45, 60].map((d) => q - d).find(room)
+    if (m == null) return
+    take(m)
+    overdue.push(make(m, `SO-${51298 + i}`, seeded(daySeed * 7 + i + 1)))
+  })
+
+  // The quarter hours from now until 7:45 PM, about 3 in 5 booked, never more than PER_HOUR an hour.
   const future = []
-  for (let m = Math.ceil((nowMin + 1) / 20) * 20; m <= LAST_SLOT; m += 20) {
+  for (let m = Math.ceil((nowMin + 1) / 15) * 15; m <= LAST_SLOT; m += 15) {
     const random = seeded(daySeed * 1440 + m)
-    if (random() < 0.8) future.push(make(m, `SO-${51200 + ((m / 20) % 96)}`, random))
+    if (random() < 0.6 && room(m)) {
+      take(m)
+      future.push(make(m, `SO-${51200 + ((m / 15) % 96)}`, random))
+    }
   }
   // Within the next hour only the soonest booking is already staged (its truck is about to arrive); the
   // later ones are still to stage, so Orders to stage always has work in it.

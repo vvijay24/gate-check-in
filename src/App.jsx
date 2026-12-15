@@ -422,6 +422,22 @@ export default function App() {
   }
   const sampleCount = entries.filter((e) => e.sample).length
 
+  // A booking picked on the Gate (from the Check in list or "Do this next"): its check-in form, filled in.
+  const pickBooking = (a) => {
+    openCheckIn(
+      {
+        ...freshCheckIn(),
+        visitPurpose: [a.type],
+        appointmentTime: a.time,
+        pickupNumber: a.orderNo,
+        customerPickupFor: a.customer,
+        truckName: a.carrier,
+      },
+      a,
+    )
+    document.getElementById('gate-in')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   const handleDelete = (id) => {
     setEntries((list) => list.filter((e) => e.id !== id))
     if (editing?.id === id) setCheckIn(null)
@@ -434,15 +450,17 @@ export default function App() {
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-4 px-5 py-3">
           {/* ml-auto keeps the clock on the right; on the Gate the guard on duty sits under it. */}
           <div className="on-chrome ml-auto flex flex-col items-end gap-1.5">
-            <span className="font-display text-xl font-semibold text-signal-bright">{clock}</span>
+            <span className="code text-xl text-signal-bright">{clock}</span>
             {tab === 'gate' && (
               <div className="text-ink">
                 <GuardOnDuty guard={guard} recent={recentGuards(entries)} onChange={changeGuard} />
               </div>
             )}
+            {/* Loading & Inspection puts the person on duty here (DockWork, through a portal). */}
+            {tab === 'docks' && <div id="duty-slot" className="text-ink empty:hidden" />}
           </div>
         </div>
-        <nav role="tablist" className="no-print mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-5">
+        <nav role="tablist" className="no-print no-scrollbar mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-5">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -477,16 +495,18 @@ export default function App() {
         </nav>
       </header>
 
-      {/* Insights and Shipping use the width beside their rails, which are fixed to the window's left edge
-          (Shipping's is 220px; its content caps at 1600px inside ShippingPage). The Overview runs
+      {/* Insights uses the width beside its rail, fixed to the window's left edge. Shipping runs wide with
+          its light side panel in the flow (ShippingPage sets its width). The Overview runs
           edge to edge with its own navy menu on the left; it sets its own width.
           The other tabs stay centered. */}
+      {/* Floor mode for the tablet pages, desk mode for the desk pages (sizes in index.css). */}
       <main
+        data-mode={tab === 'gate' || tab === 'docks' ? 'floor' : 'desk'}
         className={
           tab === 'insights'
             ? 'space-y-5 px-4 py-5 sm:px-5 lg:px-6 lg:py-6'
             : tab === 'shipping'
-              ? 'space-y-6 px-4 py-6 sm:px-5 lg:pr-8 lg:pl-[calc(220px+32px)]'
+              ? 'space-y-6 px-4 py-6 sm:px-5 lg:px-6'
               : tab === 'analytics'
                 ? ''
                 : 'mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-5'
@@ -532,7 +552,7 @@ export default function App() {
                 midnight reset. Check in on the left, Check out on the right (stacked on narrow screens):
                 each a short list until a truck is picked, then its form under "Back to …". */}
             <div className="grid gap-4" hidden={!guard}>
-              <GateBar entries={entries} schedule={schedule} now={now} guard={guard} />
+              <GateBar entries={entries} schedule={schedule} now={now} guard={guard} onPickBooking={pickBooking} />
               <div className="grid items-start gap-5 lg:grid-cols-2">
                 <div id="gate-in" className="grid min-w-0 scroll-mt-[calc(var(--header-h,114px)+16px)] gap-3">
                   {checkIn ? (
@@ -551,19 +571,7 @@ export default function App() {
                     <InPicker
                       schedule={schedule}
                       now={now}
-                      onPick={(a) =>
-                        openCheckIn(
-                          {
-                            ...freshCheckIn(),
-                            visitPurpose: [a.type],
-                            appointmentTime: a.time,
-                            pickupNumber: a.orderNo,
-                            customerPickupFor: a.customer,
-                            truckName: a.carrier,
-                          },
-                          a,
-                        )
-                      }
+                      onPick={pickBooking}
                       onNotBooked={(typed) => openCheckIn({ ...freshCheckIn(), ...notBookedStart(typed) })}
                     />
                   )}
@@ -636,7 +644,6 @@ export default function App() {
               onDelayReason={handleDelayReason}
               onNotice={setNotice}
               onFillDocks={handleFillDocks}
-              onReplayDay={openReplay}
               schedule={schedule}
               appointments={appointments}
               onBook={handleBook}
@@ -650,7 +657,7 @@ export default function App() {
             />
           </div>
         )}
-        {(tab === 'gate' || tab === 'shipping') && <Messages raised={tab === 'gate'} />}
+        {(tab === 'gate' || tab === 'shipping') && <Messages raised={tab === 'gate'} launcher={tab !== 'shipping'} />}
       </main>
     </>
   )

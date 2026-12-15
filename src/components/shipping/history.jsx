@@ -68,7 +68,7 @@ export function FindOrder({ entries, onOpen }) {
       <SearchBox
         id="find-order"
         label="Find an order on any day"
-        placeholder="Find an order: order no., trailer, carrier…"
+        placeholder="Find an order, trailer or carrier"
         value={q}
         onChange={(v) => {
           setQ(v)

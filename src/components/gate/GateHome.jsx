@@ -4,6 +4,7 @@ import { Icon, IconChip } from '../../icons'
 import { clock12, clockTime, duration } from '../../time'
 import { isReleased } from '../../handoff'
 import { NO_SHOW_MIN } from '../../schedule'
+import DoThisNext from '../DoThisNext'
 
 // The Gate's home: a slim status strip, then Check in and Check out side by side, each a short list to
 // pick from (today's bookings / trucks released to leave) with a search for anything else. Picking a row
@@ -33,23 +34,97 @@ const carrierName = (a) => (a.carrier === 'Pickup' ? `${a.customer} (own truck)`
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`
 const has = (text, q) => String(text ?? '').toLowerCase().includes(q)
 
-// The navy strip above the two columns.
-export function GateBar({ entries, schedule, now, guard }) {
-  const onSite = entries.filter((e) => !e.timeOut).length
-  const late = openBookings(schedule, now).filter((a) => bookingState(a, now).key === 'late').length
-  const ready = entries.filter(isReleased).length
+// A booking's state as a pill (words + dot): late red, due now slate; later is plain muted text.
+function BookingPill({ s }) {
+  if (s.key === 'later') return <span className="text-muted">{s.label}</span>
   return (
-    <div className="on-chrome flex flex-wrap items-center gap-x-6 gap-y-1 rounded-2xl bg-chrome px-5 py-3 text-[15px] text-white shadow-card">
-      <p className="min-w-0 flex-1">
-        <b>{plural(onSite, 'truck')} on site</b>
-        {late > 0 && (
-          <>
-            , <b className="text-signal-bright">{plural(late, 'booked truck')} late</b>
-          </>
+    <span className={ui.tag + ' gap-1.5 px-3 py-1 text-[14px] ' + (s.key === 'late' ? 'bg-danger-soft text-danger' : 'bg-signal-tint text-signal')}>
+      <span aria-hidden="true" className={'size-2 rounded-full ' + (s.key === 'late' ? 'bg-danger' : 'bg-signal')} />
+      {s.label}
+    </span>
+  )
+}
+
+// One headline tile (floor mode): label, big number, a short line. Coloured only when it needs action.
+function GateTile({ label, value, note, tone, onClick }) {
+  const tones = {
+    danger: 'border-danger/35 bg-danger-soft text-danger',
+    ok: 'border-ok/35 bg-ok-soft text-ok',
+  }
+  const Tag = onClick ? 'button' : 'div'
+  return (
+    <Tag
+      {...(onClick ? { type: 'button', onClick } : {})}
+      className={
+        'flex min-h-14 min-w-0 items-center justify-between gap-3 rounded-2xl border-[1.5px] px-4 py-2 text-left sm:min-h-24 sm:flex-col sm:items-start sm:justify-start sm:gap-0.5 sm:py-3 ' +
+        (tones[tone] ?? 'border-line bg-panel text-ink') +
+        (onClick ? ' cursor-pointer transition-colors duration-150 hover:border-signal-bright' : '')
+      }
+    >
+      <span className={'flex items-center gap-2 text-[15px] ' + (tone ? '' : 'text-muted')}>
+        {tone && <span aria-hidden="true" className={'size-2.5 rounded-full ' + (tone === 'danger' ? 'bg-danger' : 'bg-ok')} />}
+        {label}
+      </span>
+      <b className="code text-[32px] leading-tight font-medium">{value}</b>
+      <span className={'hidden max-w-full truncate text-[14px] sm:block ' + (tone ? '' : 'text-muted')}>{note}</span>
+    </Tag>
+  )
+}
+
+// The top of the Gate (floor mode): page title with who is logging, three tiles (on site, booked trucks
+// late, ready to leave), then one "Do this next" when something needs the guard. `onPickBooking(a)`
+// opens that booking's check-in; Ready to leave jumps to the Check out search.
+export function GateBar({ entries, schedule, now, guard, onPickBooking }) {
+  const onSite = entries.filter((e) => !e.timeOut)
+  const late = openBookings(schedule, now)
+    .filter((a) => bookingState(a, now).key === 'late')
+    .sort((a, b) => a.ms - b.ms)
+  const ready = onSite.filter(isReleased)
+  const goOut = () => {
+    document.getElementById('gate-out')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    document.getElementById('out-search')?.focus({ preventScroll: true })
+  }
+  const first = late[0]
+  const next = first
+    ? {
+        title: `${carrierName(first)} is ${bookingState(first, now).label} for ${first.orderNo}.`,
+        detail: `Booked for ${clockTime(first.ms)}. If the truck is at the gate, check it in. If not, Shipping may call the carrier.`,
+        action: { label: 'Check in', icon: 'checkIn', onClick: () => onPickBooking?.(first) },
+      }
+    : ready.length
+      ? {
+          title: `${plural(ready.length, 'truck')} released and ready to leave.`,
+          detail: 'Check each one out when the driver reaches the gate.',
+          action: { label: 'Go to Check out', icon: 'checkOut', onClick: goOut },
+        }
+      : {}
+  return (
+    <div className="grid gap-4">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h1 className="font-display text-[26px] leading-tight font-bold">Gate</h1>
+        {guard && (
+          <p className="text-muted">
+            Logging as <b className="text-ink">{guard}</b>. Tap a booking to check it in.
+          </p>
         )}
-        , {ready} ready to leave
-      </p>
-      {guard && <p className="text-rail-text">Logging as <b className="text-white">{guard}</b>.</p>}
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+        <GateTile label="On site" value={onSite.length} note={onSite.length === 1 ? 'truck' : 'trucks'} />
+        <GateTile
+          label="Booked truck late"
+          value={late.length}
+          tone={late.length ? 'danger' : undefined}
+          note={first ? `${carrierName(first)}, ${bookingState(first, now).label}` : 'None late'}
+        />
+        <GateTile
+          label="Ready to leave"
+          value={ready.length}
+          tone={ready.length ? 'ok' : undefined}
+          note={ready.length ? 'Tap to check out' : 'None released yet'}
+          onClick={goOut}
+        />
+      </div>
+      <DoThisNext {...next} />
     </div>
   )
 }
@@ -57,19 +132,19 @@ export function GateBar({ entries, schedule, now, guard }) {
 // The white panel both pickers share: header, search, the rows, and a footer.
 function Picker({ icon, title, note, id, search, children, foot }) {
   return (
-    <section aria-labelledby={id} className={ui.card + ' overflow-hidden'}>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-signal-tint px-5 py-3.5">
+    <section aria-labelledby={id} className={ui.floorCard + ' overflow-hidden'}>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-hair bg-signal-tint px-5 py-3.5">
         <IconChip name={icon} />
-        <h2 id={id} className="font-display text-[20px] leading-tight font-bold">
+        <h2 id={id} className="font-display text-[22px] leading-tight font-bold">
           {title}
         </h2>
-        <p className="ml-auto text-[14px] font-semibold text-muted">{note}</p>
+        <p className="ml-auto text-[15px] text-muted">{note}</p>
       </div>
       <div className="grid gap-3 px-5 pt-4 pb-4">
         {search}
         {children}
       </div>
-      <div className="flex min-h-[60px] flex-wrap items-center gap-3 border-t border-hair bg-field/60 px-5 py-2">{foot}</div>
+      <div className="flex min-h-[72px] flex-wrap items-center gap-3 border-t border-hair bg-field px-5 py-2">{foot}</div>
     </section>
   )
 }
@@ -93,7 +168,7 @@ export function SearchBox({ id, label, placeholder, value, onChange }) {
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => e.key === 'Escape' && onChange('')}
         placeholder={placeholder}
-        className={ui.input.replace('min-h-[52px]', 'min-h-12').replace('text-[17px]', 'text-[16px]') + ' pr-12 pl-10'}
+        className={ui.input.replace('min-h-[52px]', 'min-h-[var(--mode-row,48px)]').replace('text-[17px]', 'text-[length:var(--mode-text,16px)]') + ' pr-12 pl-10'}
       />
       {value && (
         <button
@@ -112,21 +187,25 @@ export function SearchBox({ id, label, placeholder, value, onChange }) {
   )
 }
 
-// One row: a single button, at least 64px tall.
-function Row({ lead, leadCls = 'w-[56px]', title, line, state, onClick }) {
+// One row: a single button, at least 72px tall (floor mode). `alert`: tint it red (a late booking).
+function Row({ lead, leadCls = 'w-[64px] text-[22px]', title, line, state, alert, onClick }) {
   return (
     <li>
       <button
         type="button"
         onClick={onClick}
-        className="grid min-h-16 w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-xl border border-hair bg-field px-3.5 py-2 text-left transition-colors duration-150 hover:border-signal-bright hover:bg-signal-tint"
+        className={
+          'grid min-h-[72px] w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 py-2 text-left transition-colors duration-150 hover:border-signal-bright hover:bg-signal-tint ' +
+          (alert ? 'border-danger/30 bg-danger-soft/50' : 'border-hair bg-panel')
+        }
       >
-        <span className={'font-display text-[19px] leading-tight font-bold tabular-nums ' + leadCls}>{lead}</span>
+        <span className={'code leading-tight font-medium ' + leadCls}>{lead}</span>
         <span className="min-w-0">
-          <b className="block truncate font-display text-[16px] leading-tight">{title}</b>
-          <span className="block truncate text-[14px] text-muted">{line}</span>
+          <b className="block truncate font-display text-[18px] leading-tight">{title}</b>
+          <span className="block truncate text-[15px] text-muted">{line}</span>
+          <span className="mt-1 block text-[15px] font-semibold sm:hidden">{state}</span>
         </span>
-        <span className="text-right text-[14px] font-semibold whitespace-nowrap">{state}</span>
+        <span className="hidden text-right text-[15px] font-semibold whitespace-nowrap sm:block">{state}</span>
         <Icon name="chevron" size={18} className="text-muted" />
       </button>
     </li>
@@ -134,8 +213,8 @@ function Row({ lead, leadCls = 'w-[56px]', title, line, state, onClick }) {
 }
 
 const NoMatch = ({ children }) => (
-  <p className="flex min-h-16 items-start gap-2 rounded-xl border border-dashed border-line px-4 py-3 text-[15px] text-muted">
-    <Icon name="info" size={18} className="mt-0.5 shrink-0" />
+  <p className="flex min-h-[72px] items-start gap-3 rounded-[14px] border-[1.5px] border-dashed border-line px-4 py-4 text-[16px] text-muted">
+    <Icon name="info" size={20} className="mt-0.5 shrink-0" />
     {children}
   </p>
 )
@@ -168,9 +247,9 @@ export function InPicker({ schedule, now, onPick, onNotBooked }) {
       search={<SearchBox id="in-search" label="Find a booking" placeholder="Order no., carrier or customer" value={q} onChange={setQ} />}
       foot={
         <>
-          <p className="min-w-0 flex-1 text-[14px] text-muted">{open.length ? `${open.length} booked, not here yet. Type to find any.` : 'No bookings for today yet.'}</p>
-          <button type="button" onClick={() => onNotBooked(term && !rows.length ? q : '')} className={ui.btnSmall}>
-            <Icon name="checkIn" size={18} />
+          <p className="min-w-[min(100%,14rem)] flex-1 text-[15px] text-muted">{open.length ? `${open.length} booked, not here yet. Type to find any.` : 'No bookings for today yet.'}</p>
+          <button type="button" onClick={() => onNotBooked(term && !rows.length ? q : '')} className={ui.btn}>
+            <Icon name="checkIn" size={22} />
             {term && !rows.length ? `Check in “${q.trim()}” as not booked` : 'Truck not booked'}
           </button>
         </>
@@ -185,8 +264,13 @@ export function InPicker({ schedule, now, onPick, onNotBooked }) {
                 key={a.id}
                 lead={shortClock(a.ms)}
                 title={carrierName(a)}
-                line={`${a.orderNo}, ${a.customer}`}
-                state={<span className={s.cls}>{s.label}</span>}
+                line={
+                  <>
+                    <span className="code">{a.orderNo}</span>, {a.customer}
+                  </>
+                }
+                state={<BookingPill s={s} />}
+                alert={s.key === 'late'}
                 onClick={() => onPick(a)}
               />
             )
@@ -228,7 +312,7 @@ export function OutPicker({ entries, onPick }) {
       note={released.length ? `${released.length} released, ready to go` : 'None released yet'}
       search={<SearchBox id="out-search" label="Find a truck on site" placeholder="Trailer, carrier, order no. or driver" value={q} onChange={setQ} />}
       foot={
-        <p className="text-[14px] text-muted">{footLine}</p>
+        <p className="text-[15px] text-muted">{footLine}</p>
       }
     >
       {rows.length ? (
@@ -237,14 +321,14 @@ export function OutPicker({ entries, onPick }) {
             <Row
               key={e.id}
               lead={e.trailerNumber || '—'}
-              leadCls="w-[84px] truncate text-[15px] tracking-tight"
+              leadCls="w-[92px] truncate text-[18px]"
               title={e.truckName === 'Pickup' && e.customerPickupFor ? `${e.customerPickupFor} (own truck)` : e.truckName || '—'}
               line={place(e)}
               state={
                 isReleased(e) ? (
-                  <span className={ui.tag + ' bg-ok-soft text-ok'}>Released {shortClock(e.release.releasedAt)}</span>
+                  <span className={ui.tag + ' px-3 py-1 text-[14px] bg-ok-soft text-ok'}>Released <span className="code">{shortClock(e.release.releasedAt)}</span></span>
                 ) : (
-                  <span className={ui.tag + ' bg-warn text-warn-ink'}>Not released</span>
+                  <span className={ui.tag + ' px-3 py-1 text-[14px] bg-warn text-warn-ink'}>Not released</span>
                 )
               }
               onClick={() => onPick(e)}
@@ -270,8 +354,8 @@ export function PanelBack({ label, onBack, booking, now }) {
         {label}
       </button>
       {booking && (
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-hair bg-signal-tint px-4 py-2.5 text-[14px]">
-          <b className="font-display text-[16px] tabular-nums">{clock12(booking.time)}</b>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-hair bg-signal-tint px-4 py-3 text-[15px]">
+          <b className="code text-[17px] font-medium">{clock12(booking.time)}</b>
           <span className={'font-semibold ' + s.cls}>{s.label}</span>
           <span className="min-w-0">
             {booking.orderNo}, {booking.customer}, {carrierName(booking)}. <span className="text-muted">Filled in from today's schedule.</span>
