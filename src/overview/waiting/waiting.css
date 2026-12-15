@@ -28,7 +28,7 @@
 
 .wo{font:15px/1.45 "DM Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);transition:background .2s}
 .wo h1,.wo h2,.wo h3{font-family:"Source Serif 4",Georgia,serif;margin:0;letter-spacing:-.01em}
-.wo button{font:inherit;color:inherit;cursor:pointer}
+.wo button:not(:where(.yardmount *)){font:inherit;color:inherit;cursor:pointer}
 .wo :focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
 .wo .wrap{max-width:1500px;margin:0 auto;padding:0 26px 60px}
 .wo .app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:calc(100vh - var(--header-h, 0px))}
@@ -117,7 +117,7 @@
 .wo .intro{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between;margin:20px 2px 12px}
 .wo .intro h2{font-size:24px}
 .wo .intro p{margin:0;color:var(--muted)}
-.wo .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
+.wo .grid:not(:where(.yardmount *)){display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px}
 .wo .s12{grid-column:span 12}.wo .s7{grid-column:span 7}.wo .s5{grid-column:span 5}.wo .s6{grid-column:span 6}.wo .s8{grid-column:span 8}.wo .s4{grid-column:span 4}
 @media (max-width:1100px){.wo .s7,.wo .s5,.wo .s6,.wo .s8,.wo .s4{grid-column:span 12}.wo .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:900px){.wo .app{grid-template-columns:minmax(0,1fr)}.wo .rail{position:relative;height:auto;flex-direction:column}.wo .tabs{flex-direction:row;overflow-x:auto;padding-bottom:4px}.wo .tab{flex:0 0 auto;white-space:nowrap}.wo .rail-sec{grid-template-columns:repeat(2,minmax(0,1fr))}.wo .health{display:none}.wo .side,.wo .side-edge{left:0!important}.wo .top h1{font-size:28px}}
@@ -149,6 +149,19 @@
 .wo .flag{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;border-radius:999px;padding:4px 12px}
 .wo .flag.bad{background:var(--bad-soft);color:var(--bad)}
 .wo .flag.ok{background:var(--good-soft);color:var(--good)}
+/* Next step under a red flag, "no action needed" under a green one */
+.wo .nextwrap{flex:1 1 100%;min-width:0}
+.wo .nextwrap:empty{display:none}
+.wo .nextstep{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;align-items:start;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad-soft) 55%,var(--card));border:1px solid color-mix(in srgb,var(--bad) 22%,var(--card))}
+.wo .nextstep p{margin:0;font-size:14px;color:var(--ink)}
+.wo .ns-tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--card);background:var(--ink);border-radius:6px;padding:2px 7px;white-space:nowrap}
+.wo .nextstep .ns-row{grid-column:1/-1}
+.wo .ns-row{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.wo .ns-row .ghostbtn{margin-left:auto;min-height:44px}
+.wo .noact{margin:0;font-size:13px;color:var(--muted)}
+.wo .pill.from{background:color-mix(in srgb,var(--gold) 18%,var(--card))}
+.wo .act.pulse{animation:wo-pulse 1.6s ease-out}
+.wo .flag.info{background:var(--field);color:var(--ink);box-shadow:inset 0 0 0 1px var(--hair)}
 .wo .tablewrap{margin:0 18px 10px;max-height:300px;overflow:auto;border:1px solid var(--hair);border-radius:12px}
 .wo table{border-collapse:collapse;width:100%;font-size:13.5px}
 .wo th{position:sticky;top:0;background:var(--field);text-align:left;padding:8px 10px;font-weight:700;color:var(--muted);white-space:nowrap}
@@ -217,7 +230,7 @@
 .wo .side-h h2{font-size:21px;flex:1}
 .wo .side section{border-top:1px solid var(--hair);padding:14px 0}
 .wo .side h4{margin:0 0 10px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
-.wo .presets{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.wo .presets{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;margin-bottom:10px}.wo .presets .seg{grid-column:span 3;white-space:nowrap}.wo .presets .seg:nth-child(n+5){grid-column:span 4}
 .wo .seg{min-height:40px;border-radius:10px;border:1px solid var(--hair);background:var(--field);font-weight:700;font-size:13.5px}
 .wo .seg[aria-pressed="true"]{background:var(--accent);color:var(--card);border-color:var(--accent)}
 :root[data-theme="dark"] .wo .seg[aria-pressed="true"]{color:#0A1222}
@@ -375,3 +388,29 @@
 /* The mockup's "fixed" date chip shares a name with Tailwind's .fixed (position: fixed). */
 .wo .chip.fixed { position: static; }
 .wo .health .samp { margin-top: 8px; border: 0; background: none; padding: 0; color: var(--blue); font-weight: 700; font-size: 12.5px; text-decoration: underline; text-underline-offset: 2px; }
+/* Going digital: the headline on Digital Impact and the banner on Command Center. Numbers stay in the text
+   colour; a small orange (paper) or teal (digital) swatch says which side each one is. */
+.wo .spark.dense{gap:1px}
+/* Shipping manager pages: other teams in grey, the huddle card, the More charts fold, the report and the month picker */
+.wo{--other:#8A94A6}:root[data-theme="dark"] .wo{--other:#7C879B}
+.wo .m-other{fill:var(--other)}.wo[data-bw] .m-other{fill:url(#dots)}
+.wo .rank.esc{background:color-mix(in srgb,var(--other) 22%,var(--card));color:var(--ink)}
+.wo .huddle{display:grid;gap:14px;padding:4px 18px 8px}
+.wo .huddle h4{margin:0 0 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.wo .hd-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.wo .hd-fig{background:var(--field);border:1px solid var(--hair);border-radius:12px;padding:10px 12px;display:grid;gap:2px;min-width:0}
+.wo .hd-fig span{font-size:13px;font-weight:700;color:var(--muted)}
+.wo .hd-fig b{font:700 24px/1.15 "Source Serif 4",Georgia,serif;overflow-wrap:anywhere}
+.wo .hd-fig small{font-size:12.5px;color:var(--muted)}
+.wo .hd-fig.bad{border-color:color-mix(in srgb,var(--bad) 45%,var(--hair))}.wo .hd-fig.bad b{color:var(--bad)}
+.wo .hd-first{background:color-mix(in srgb,var(--blue) 10%,var(--card));border-radius:12px;padding:10px 14px}.wo .hd-first p{margin:0}
+@media (max-width:900px){.wo .hd-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wo details.more{margin-top:22px;border-top:1px solid var(--hair);padding-top:14px}
+.wo details.more>summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;min-height:44px;padding:10px 16px;border-radius:14px;background:var(--card);border:1px solid var(--hair);box-shadow:var(--shadow);margin-bottom:18px}
+.wo details.more>summary::-webkit-details-marker{display:none}
+.wo details.more>summary::before{content:"▸";color:var(--muted);transition:transform .15s}.wo details.more[open]>summary::before{transform:rotate(90deg)}
+.wo .more-t{font:700 18px "Source Serif 4",Georgia,serif}.wo .more-s{color:var(--muted);font-size:14px}
+.wo .tablewrap.report{max-height:none;margin-top:6px}.wo .tablewrap.report td,.wo .tablewrap.report th{padding:7px 10px}
+.wo .monthsel{display:grid;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.wo .monthsel select{min-height:40px;border-radius:9px;border:1px solid var(--hair);background:var(--field);color:var(--ink);padding:0 8px;font:inherit;font-size:14px}
+@media print{.wo details.more:not([open]){display:none}.wo .chipbar,.wo .card-f .btnp{display:none!important}}

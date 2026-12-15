@@ -170,18 +170,23 @@ export default function App() {
 
   // A notice is a string, or { text, undo } for a one-tap action that can be taken back. With Undo it
   // stays 8 seconds, otherwise 3.
+  // `note` is a second, smaller line and `link` ({ href, label, icon }) a button that opens another app
+  // (Text driver). A notice with a link stays 20 seconds, so there is time to use it.
   const noticeText = typeof notice === 'string' ? notice : notice?.text
   const noticeUndo = typeof notice === 'object' ? notice?.undo : null
+  const noticeNote = typeof notice === 'object' ? notice?.note : null
+  const noticeLink = typeof notice === 'object' ? notice?.link : null
   useEffect(() => {
     if (!notice) return
-    const t = setTimeout(() => setNotice(''), noticeUndo ? 8000 : 3000)
+    const t = setTimeout(() => setNotice(''), noticeLink ? 20000 : noticeUndo ? 8000 : 3000)
     return () => clearTimeout(t)
-  }, [notice, noticeUndo])
+  }, [notice, noticeUndo, noticeLink])
   // Applies `change` to one entry and shows `text` with an Undo that puts the entry back exactly as it was.
-  const changeWithUndo = (id, change, text) => {
+  const changeWithUndo = (id, change, text, extra) => {
     const before = entries.find((e) => e.id === id)
     setEntries((list) => list.map((e) => (e.id === id ? change(e) : e)))
     setNotice({
+      ...extra,
       text,
       undo: before
         ? () => {
@@ -242,11 +247,11 @@ export default function App() {
   }
   const handleEdit = (entry) => openGate('in', entry)
   // "Open in Insights" from Shipping: Insights reads its section from the address when it opens.
-  // Overview → "Replay on the yard map": Shipping's Yard map, replaying that day.
+  // Records → "Replay this day": the Overview's Yard map, replaying that day.
   const [replayRequest, setReplayRequest] = useState(null)
   const openReplay = (day) => {
     setReplayRequest({ day, key: Date.now() })
-    setTab('shipping')
+    setTab('analytics')
     window.scrollTo({ top: 0 })
   }
   const openInsights = (section) => {
@@ -284,7 +289,17 @@ export default function App() {
 
   const handleAssignDock = (id, dockDoor) => {
     const entry = entries.find((e) => e.id === id)
-    changeWithUndo(id, (e) => ({ ...e, dockDoor, dockAssignedAt: Date.now() }), `Trailer ${entry?.trailerNumber ?? ''} assigned to Dock ${dockDoor}`)
+    // Tell the driver: a text with the dock, ready to send from the device's messaging app.
+    const phone = (entry?.driverPhone ?? '').replace(/[^\d+]/g, '')
+    const msg = `Trailer ${entry?.trailerNumber ?? ''}: please go to Dock ${dockDoor} now.`
+    changeWithUndo(
+      id,
+      (e) => ({ ...e, dockDoor, dockAssignedAt: Date.now() }),
+      `Dock ${dockDoor} assigned to trailer ${entry?.trailerNumber ?? ''}`,
+      phone
+        ? { note: `Driver ${entry?.truckerNameIn || entry?.truckerName || ''}, ${entry?.driverPhone}`.replace(/\s+/g, ' ').trim(), link: { href: `sms:${phone}?body=${encodeURIComponent(msg)}`, label: 'Text driver', icon: 'messages' } }
+        : { note: 'No driver phone number recorded at check-in. Tell the driver by radio or at the gate.' },
+    )
   }
 
   // Shipping's reason for a long stay (delayReasons.js), saved as { id, by, at }.
@@ -383,6 +398,17 @@ export default function App() {
         (old ? `. Removed ${old} ${old === 1 ? 'truck' : 'trucks'} still on site from before today` : ''),
     )
   }
+  // SAMPLE: opening the app with ?sample=1 loads fresh sample data and opens Shipping. The flag is then
+  // taken off the address, so a refresh doesn't load the sample again over what was done since.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('sample') !== '1') return
+    q.delete('sample')
+    window.history.replaceState(null, '', window.location.pathname + (q.size ? `?${q}` : '') + window.location.hash)
+    handleLoadSample()
+    setTab('shipping')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // SAMPLE: every dock busy and a few trucks waiting for one, to show Shipping's line-up.
   const handleFillDocks = () => {
     const extra = addBusyDocks(entries)
@@ -479,7 +505,16 @@ export default function App() {
           {noticeText && (
             <div key={noticeText} className="pointer-events-auto flex animate-pop items-center gap-3 rounded-2xl border border-hair bg-panel py-2 pr-2 pl-5 font-semibold text-ok shadow-overlay">
               <Icon name="done" className="shrink-0" />
-              <span className="min-w-0 flex-1 py-2 text-ink">{noticeText}</span>
+              <span className="grid min-w-0 flex-1 py-2 text-ink">
+                {noticeText}
+                {noticeNote && <span className="text-[14px] font-normal text-muted">{noticeNote}</span>}
+              </span>
+              {noticeLink && (
+                <a href={noticeLink.href} className={ui.btnSmallPrimary}>
+                  <Icon name={noticeLink.icon} size={18} />
+                  {noticeLink.label}
+                </a>
+              )}
               {noticeUndo && (
                 <button type="button" onClick={noticeUndo} className={ui.btnSmall}>
                   <Icon name="undo" size={18} />
@@ -573,6 +608,10 @@ export default function App() {
               entries={entries}
               schedule={schedule}
               onReplayDay={openReplay}
+              replayRequest={replayRequest}
+              onReplayHandled={() => setReplayRequest(null)}
+              onEdit={handleEdit}
+              onCheckOut={handleCheckOut}
               sampleCount={sampleCount}
               onLoadSample={handleLoadSample}
               onRemoveSample={handleRemoveSample}
@@ -597,8 +636,7 @@ export default function App() {
               onDelayReason={handleDelayReason}
               onNotice={setNotice}
               onFillDocks={handleFillDocks}
-              replayRequest={replayRequest}
-              onReplayHandled={() => setReplayRequest(null)}
+              onReplayDay={openReplay}
               schedule={schedule}
               appointments={appointments}
               onBook={handleBook}

@@ -16,8 +16,9 @@ import { dockKey, occupiedDocks } from '../AssignDock'
 import { bookingState } from '../gate/GateHome'
 import { LineUp, estimate } from './lineup'
 
-// Shipping → Now: the dock wall (what each bay is doing), "Action required" (one list of what to do, most
-// urgent first), "Coming up" (the next bookings) and "Everyone on site" (folded at the bottom).
+// Shipping → Live board: "Action required" (one list of what to do, most urgent first) beside "Coming up"
+// (the next bookings), then the dock wall (which docks are free, and who is next), the line-up waiting for a
+// dock, and "Everyone on site" (folded at the bottom).
 
 const MIN = 60000
 const HOUR = 60 * MIN
@@ -29,7 +30,6 @@ const DOCK_STEPS = [
   { key: 'load', label: 'Loading', color: 'var(--color-yard-load)' },
   { key: 'inspect', label: 'Inspection', color: 'var(--color-yard-insp)' },
 ]
-const TONE_TEXT = { ok: 'text-muted', window: 'text-warn-ink', late: 'text-danger' }
 const DOT = { bad: 'bg-danger', warn: 'bg-warn-edge', act: 'bg-signal', info: 'bg-line' }
 // A customer picking up with its own truck books under the carrier "Pickup".
 export const carrierOf = (a) => (a.carrier === 'Pickup' ? `${a.customer} (own truck)` : a.carrier)
@@ -62,17 +62,10 @@ export function DockWall({ entries, now, plan, picking, onCancelPick, onView, on
         <h3 id="dock-wall-title" className="font-display text-[19px] font-bold">
           The docks
         </h3>
-        <span className="text-[14px] text-rail-text">
-          {DOCKS.length - open.length} of {DOCKS.length} busy
+        <span className="text-[15px] font-semibold text-rail-text">
+          {open.length ? `${open.length} free, ${DOCKS.length - open.length} busy` : `All ${DOCKS.length} busy`}
         </span>
-        <ul className="ml-auto flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-rail-text" aria-label="Step colours">
-          {DOCK_STEPS.map((s) => (
-            <li key={s.key} className="inline-flex items-center gap-1.5">
-              <i className="inline-block h-2 w-4 rounded-full" style={{ background: s.color }} aria-hidden="true" />
-              {s.label}
-            </li>
-          ))}
-        </ul>
+        <span className="ml-auto text-[13px] text-rail-text">Hover over a busy dock for its truck. Tap it to open the entry.</span>
       </div>
       {picking && (
         <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-panel px-4 py-2.5 text-ink shadow-card animate-pop">
@@ -104,51 +97,34 @@ export function DockWall({ entries, now, plan, picking, onCancelPick, onView, on
                 {d}
               </span>
               {e ? (
+                // Busy: the clerk only needs when it should be free and who is next. The truck's details are
+                // in the hover and in the entry.
                 <button
                   type="button"
                   onClick={() => onView(e.id)}
-                  aria-label={`Dock ${d}: trailer ${e.trailerNumber}, ${entryCarrier(e)}, ${loadSummary(e)}${p ? `, ${p.name}, ${p.time}` : ''}${freeIn ? `, free in about ${estimate(freeIn)}` : ''}${next ? `, next ${next.trailerNumber}` : ''}. Open the entry.`}
-                  className="grid min-h-[150px] cursor-pointer content-start gap-1.5 rounded-xl bg-panel px-3 py-2.5 text-left text-ink shadow-card transition-transform duration-150 hover:-translate-y-0.5"
+                  title={`Trailer ${e.trailerNumber}, ${entryCarrier(e)}\n${palletLine(e)}${productLine(e) ? `\n${productLine(e)}` : ''}${p ? `\n${p.name}, ${p.time} in this step` : ''}`}
+                  aria-label={`Dock ${d}: busy with trailer ${e.trailerNumber}, ${entryCarrier(e)}, ${loadSummary(e)}${p ? `, ${p.name}, ${p.time}` : ''}${freeIn ? `, free in about ${estimate(freeIn)}` : ''}${next ? `, next ${next.trailerNumber}` : ''}. Open the entry.`}
+                  className="grid min-h-[104px] cursor-pointer content-start gap-1 rounded-xl bg-white/10 px-3 py-2.5 text-left text-white ring-1 ring-white/15 transition-colors duration-150 hover:bg-white/16"
                 >
-                  <b className="truncate font-display text-[17px] leading-tight">{e.trailerNumber}</b>
-                  <span className="truncate text-[13px] text-muted">{entryCarrier(e)}</span>
-                  <span className="truncate text-[13px] font-semibold text-ink">{palletLine(e)}</span>
-                  {productLine(e) && (
-                    <span className="line-clamp-2 text-[12.5px] leading-snug text-ink" title={productLine(e)}>
-                      {productLine(e)}
-                    </span>
-                  )}
-                  {p && (
-                    <>
-                      <span className="mt-1 grid grid-cols-3 gap-1" aria-hidden="true">
-                        {p.fill.map((f, i) => (
-                          <span key={i} className="h-1.5 overflow-hidden rounded-full bg-field">
-                            <span className="block h-full rounded-full" style={{ width: `${f * 100}%`, background: DOCK_STEPS[i].color }} />
-                          </span>
-                        ))}
-                      </span>
-                      <span className="text-[13px] font-semibold">{p.name}</span>
-                      <span className={'text-[13px] font-semibold tabular-nums ' + TONE_TEXT[p.tone]}>{p.time} in this step</span>
-                    </>
-                  )}
-                  {freeIn && (
-                    <span className="mt-1 grid gap-0.5 border-t border-hair pt-1.5 text-[13px] leading-snug">
-                      <span className="text-muted tabular-nums">Free in about {estimate(freeIn)}</span>
-                      {next && <b className="truncate text-signal">Next: {next.trailerNumber}</b>}
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1.5 text-[15px] font-bold text-rail-text">
+                    <i className="inline-block size-2.5 rounded-full bg-rail-text" aria-hidden="true" />
+                    Busy
+                  </span>
+                  <span className="text-[14px] tabular-nums">{freeIn ? `Free in about ${estimate(freeIn)}` : 'Free time not known yet'}</span>
+                  {next && <b className="truncate text-[14px] text-signal-bright">Next: {next.trailerNumber}</b>}
                 </button>
               ) : (
-                <div className="grid min-h-[150px] content-center justify-items-center gap-2 rounded-xl border-2 border-dashed border-white/35 px-2 py-3 text-center">
-                  <span className="font-display text-[16px] font-bold">Open</span>
-                  {next && (
-                    <button
-                      type="button"
-                      onClick={() => onAssignDock(next.id, d)}
-                      className="min-h-11 cursor-pointer rounded-[10px] bg-panel px-3 text-[14px] font-bold text-ink shadow-card transition-colors duration-150 hover:bg-signal-tint"
-                    >
+                <div className="grid min-h-[104px] content-center justify-items-center gap-2 rounded-xl bg-ok-soft px-2 py-3 text-center text-ink ring-2 ring-ok">
+                  <span className="inline-flex items-center gap-1.5 font-display text-[17px] font-bold text-ok">
+                    <Icon name="done" size={18} />
+                    Free
+                  </span>
+                  {next ? (
+                    <button type="button" onClick={() => onAssignDock(next.id, d)} className={ui.btnSmallPrimary} aria-label={`Assign trailer ${next.trailerNumber} to Dock ${d}`}>
                       Assign {next.trailerNumber}
                     </button>
+                  ) : (
+                    <span className="text-[13px] text-muted">No truck ready yet</span>
                   )}
                 </div>
               )}
@@ -199,7 +175,8 @@ export function needsYou({ entries, schedule, now, calls = {} }) {
 const lineCls = 'text-[14px] text-muted'
 
 function NeedRow({ r, first, now, onCall, onOrderReady, onAssignDock, onDelayReason, onStage, onView }) {
-  const main = first ? ui.btnSmallPrimary : ui.btnSmall
+  // The clerk's main jobs (call, order ready, assign a dock, mark staged) always get the full primary button.
+  const main = ui.btnSmallPrimary
   let title, line, actions
   if (r.kind === 'late') {
     const c = contactFor(r.a)
@@ -254,7 +231,7 @@ function NeedRow({ r, first, now, onCall, onOrderReady, onAssignDock, onDelayRea
     actions = (
       <>
         {sug && (
-          <button type="button" onClick={() => onDelayReason(r.e.id, sug.id)} className={main}>
+          <button type="button" onClick={() => onDelayReason(r.e.id, sug.id)} className={first ? ui.btnSmallPrimary : ui.btnSmall}>
             {sug.label}
           </button>
         )}
@@ -317,9 +294,12 @@ const URGENCY = {
   ok: { icon: 'done', chip: 'bg-ok-soft text-ok', pill: '', line: '' },
 }
 
+// On a desktop there is room for 8 before "Show more".
+const SHOW = 8
+
 export function NeedsYou({ rows, ...handlers }) {
   const [all, setAll] = useState(false)
-  const shown = all ? rows : rows.slice(0, 6)
+  const shown = all ? rows : rows.slice(0, SHOW)
   const todo = rows.filter((r) => !r.info).length
   const level = !todo ? 'ok' : rows.some((r) => r.kind === 'late') ? 'bad' : 'warn'
   const u = URGENCY[level]
@@ -346,9 +326,9 @@ export function NeedsYou({ rows, ...handlers }) {
               <NeedRow key={r.key} r={r} first={i === 0} {...handlers} />
             ))}
           </ol>
-          {rows.length > 6 && (
+          {rows.length > SHOW && (
             <button type="button" onClick={() => setAll((v) => !v)} className={ui.btnGhost + ' -ml-3 mb-1'}>
-              {all ? 'Show fewer' : `Show ${rows.length - 6} more`}
+              {all ? 'Show fewer' : `Show ${rows.length - SHOW} more`}
             </button>
           )}
         </>
@@ -528,12 +508,13 @@ export function EveryoneOnSite({ entries, now, onView }) {
 export function NowSection({ entries, schedule, now, calls, onCall, onStage, onView, onAssignDock, onOrderReady, onDelayReason, onOpenSchedule, rows, plan, picking, onCancelPick, onMoveUp, sampleLoaded, onFillDocks }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
-      <DockWall entries={entries} now={now} plan={plan} picking={picking} onCancelPick={onCancelPick} onView={onView} onAssignDock={onAssignDock} />
-      <LineUp entries={entries} plan={plan} now={now} onAssignDock={onAssignDock} onMoveUp={onMoveUp} sampleLoaded={sampleLoaded} onFillDocks={onFillDocks} />
+      {/* The clerk's to-do list first, then the free docks, then who is waiting for one. */}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         <NeedsYou rows={rows} now={now} onCall={onCall} onOrderReady={onOrderReady} onAssignDock={onAssignDock} onDelayReason={onDelayReason} onStage={onStage} onView={onView} calls={calls} />
         <ComingUp schedule={schedule} now={now} onStage={onStage} onOpenSchedule={onOpenSchedule} />
       </div>
+      <DockWall entries={entries} now={now} plan={plan} picking={picking} onCancelPick={onCancelPick} onView={onView} onAssignDock={onAssignDock} />
+      <LineUp entries={entries} plan={plan} now={now} onAssignDock={onAssignDock} onMoveUp={onMoveUp} sampleLoaded={sampleLoaded} onFillDocks={onFillDocks} />
       <EveryoneOnSite entries={entries} now={now} onView={onView} />
     </div>
   )

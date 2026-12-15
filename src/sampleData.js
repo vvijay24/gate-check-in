@@ -1,19 +1,20 @@
-// A month of made-up gate entries for trying out the dashboards. Each one is marked `sample: true`
-// so it can be removed later without touching real entries. Same seed = same visits every time.
+// Three months (13 weeks) of made-up gate entries, for trying out the dashboards. Each entry is marked
+// `sample: true` so it can be removed later without touching real entries. Same seed = same visits every time.
 // The plant only loads outbound: about 4 in 5 visits are pickups (the driver waits), the rest drop an empty
 // trailer that is loaded and released to the yard, then hooked by a driver later. Every visit waits for
 // Shipping to mark its order ready before it gets a dock; now and then an order runs late.
-// Weekends are quieter, dock waits and dock time shrink over the month (the team getting used to
-// going digital), and now and then something goes wrong: a late or early truck, a broken seal, a
-// reefer off temperature, a failed trailer check or load inspection that has to be re-checked.
+// A settled plant: every week behaves alike, weekends are quieter, and things go wrong at random: a late
+// or early truck, a late order, a broken seal, a reefer off temperature, a failed trailer check or load
+// inspection, a dock short a loader, a broken leveler or forklift, a QA / USDA hold, a driver not at the
+// truck, a slow release. Every hour past the 2 free hours is what a carrier can bill (5).
 import { EMPTY_FORM, GATE } from './formConfig'
-import { dayKey } from './time'
+import { arrivalMs, dayKey, departureMs } from './time'
 import { DOCKS } from './yard'
 import { CHECK_NAMES, LOAD_CHECKS, TRAILER_CHECKS } from './inspectionChecks'
 import { addSampleLoadSheets } from './loadSheet'
 import { addSampleReasons } from './delayReasons'
 
-const DAYS = 30
+const DAYS = 91
 // Also used by the sample booking schedule (schedule.js).
 export const CARRIERS = ['KLLM', 'Brannon Golden', 'Penske', 'Syfan', 'U S Citylink', 'Pickup']
 export const CUSTOMERS =['US Foods', 'Vertical Cold', 'Decatur West', 'Green Valley', 'Gold Creek', 'Brakebush Bros','Pacific-Agri']
@@ -40,6 +41,21 @@ function seeded(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
+}
+
+// The minute of the day a truck arrives, busiest mid-morning.
+function arrivalMinuteOf(random) {
+  let r = random() * HOUR_WEIGHTS.reduce((a, b) => a + b, 0)
+  let h = 0
+  while (r > HOUR_WEIGHTS[h]) r -= HOUR_WEIGHTS[h++]
+  return (5 + h) * 60 + Math.floor(random() * 60)
+}
+// Booked time minus arrival, in minutes. Most arrive around their booking (up to 10 min late or 25 min
+// early); about 1 in 20 is 45 min – 2 h late, and a few come very early.
+function bookingOffset(random) {
+  const between = (a, b) => a + random() * (b - a)
+  const r = random()
+  return r < 0.05 ? -between(45, 120) : r < 0.08 ? between(45, 90) : between(-10, 25)
 }
 
 const pad = (n) => String(n).padStart(2, '0')
@@ -116,12 +132,9 @@ export function makeSampleEntries(now = Date.now()) {
   const pick = (list) => list[Math.floor(random() * list.length)]
   const between = (a, b) => a + random() * (b - a)
   const guardAt = (ms) => (new Date(ms).getHours() >= 14 ? 'R. Singh' : random() < 0.55 ? 'M. Alvarez' : 'J. Carter')
-  const arrivalMinute = () => {
-    let r = random() * HOUR_WEIGHTS.reduce((a, b) => a + b, 0)
-    let h = 0
-    while (r > HOUR_WEIGHTS[h]) r -= HOUR_WEIGHTS[h++]
-    return (5 + h) * 60 + Math.floor(random() * 60)
-  }
+  const arrivalMinute = () => arrivalMinuteOf(random)
+  // What Shipping will give as the reason for a visit that runs long, when it is obvious (see below).
+  const causeOf = new Map()
 
   const firstDay = new Date(now)
   firstDay.setHours(0, 0, 0, 0)
@@ -135,17 +148,17 @@ export function makeSampleEntries(now = Date.now()) {
     dayStart.setDate(dayStart.getDate() + d)
     const [fewest, more] = DAY_VOLUME[dayStart.getDay()]
     // SAMPLE "today in brief": today is the last day drawn, so changing its draws leaves the other days
-    // as they were. Today is busy whatever the weekday: 42 trucks spread evenly from 5 AM to 7 PM (about
-    // 3 an hour, so ~22 by noon; the ones after now are dropped below), more of them late, and Dock 4
-    // slow because its crew is short-handed. The same draws whatever the time, so the day stays put.
+    // as they were. Today has the usual number of trucks for its weekday, so it compares fairly with the
+    // same weekday before; the one thing that goes wrong is Dock 4, slow because its crew is short-handed.
+    // The same draws whatever the time, so the day stays put.
     const isToday = d === DAYS - 1
-    const times = isToday
-      ? Array.from({ length: 42 }, () => 5 * 60 + Math.floor(random() * 14 * 60)).sort((a, b) => a - b)
-      : Array.from({ length: fewest + Math.floor(random() * more) }, arrivalMinute).sort((a, b) => a - b)
-    // 0 on the first day, 1 today: the wait for a dock starts ~60% longer and dock time ~25% longer.
-    const progress = d / (DAYS - 1)
-    const slowWait = 1.6 - 0.6 * progress
-    const slowDock = 1.25 - 0.25 * progress
+    const times = Array.from({ length: fewest + Math.floor(random() * more) }, arrivalMinute).sort((a, b) => a - b)
+    // What goes wrong for a whole day, drawn once per day:
+    // - about 1 day in 4, one dock is short a loader all day and loads about 70% slower (today it is Dock 4);
+    // - about 1 day in 6, a dock leveler or forklift breaks during the day: the truck loading at that dock
+    //   is stuck for 1–2.5 hours and the others queue for the remaining docks.
+    const shortDock = isToday ? '4' : random() < 0.25 ? pick(DOCKS) : null
+    const breakdown = !isToday && random() < 0.17 ? { dock: pick(DOCKS), at: dayStart.getTime() + between(7, 15) * 60 * MIN, mins: between(60, 150), hit: false } : null
 
     for (const minute of times) {
       const arrive = dayStart.getTime() + minute * MIN
@@ -163,8 +176,8 @@ export function makeSampleEntries(now = Date.now()) {
         ...EMPTY_FORM,
         id: `sample-${++n}`,
         sample: true,
-        // Most check-ins are saved within minutes; a few are typed in later from paper.
-        createdAt: Math.min(now, arrive + Math.round((random() < 0.07 ? between(20, 150) : between(0, 4)) * MIN)),
+        // Most check-ins are saved within minutes; now and then one is typed in later.
+        createdAt: Math.min(now, arrive + Math.round((random() < 0.02 ? between(20, 90) : between(0, 4)) * MIN)),
         // An occasional check-in is corrected after saving.
         ...(random() < 0.04 && { edits: 1 }),
         dateIn: dayKey(arrival),
@@ -192,17 +205,14 @@ export function makeSampleEntries(now = Date.now()) {
       e.pickupNumber = `SO-${50000 + n}`
       e.customerPickupFor = pick(CUSTOMERS)
       if (!drop) {
-        // Most arrive around their appointment; about 1 in 20 is 45 min – 2 h late, a few come very early.
-        const r2 = random()
-        // SAMPLE: today about 2 in 5 come in 20-90 min late (the appointment is before the arrival).
-        const offset = isToday
-          ? r2 < 0.4 ? -between(20, 90) : r2 < 0.45 ? between(45, 120) : between(-12, 30)
-          : r2 < 0.05 ? -between(45, 120) : r2 < 0.08 ? between(45, 90) : between(-40, 25)
+        const offset = bookingOffset(random)
         const appt = Math.min(23 * 60 + 45, Math.max(0, Math.round((minute + offset) / 15) * 15))
         e.appointmentTime = `${pad(Math.floor(appt / 60))}:${pad(appt % 60)}`
       }
 
       let depart
+      // The reason Shipping will give if this visit runs long: a missing driver or a dock breakdown.
+      let cause = ''
       {
         // Now and then the empty trailer or the finished load fails its check and is fixed and re-checked,
         // which holds the dock 15–30 min longer. The app keeps only the latest check, so a visit that
@@ -211,44 +221,63 @@ export function makeSampleEntries(now = Date.now()) {
         const loadFail = random() < 0.04 && pick(['palletsGood', 'packagingIntact', 'loadSecured'])
         const trailerDelay = trailerFail ? between(15, 30) * MIN : 0
         const recheckDelay = loadFail ? between(15, 30) * MIN : 0
-        // Shipping marks the order ready (the product is staged): for a pickup usually within 15 min of
-        // check-in, about 1 in 5 later; a dropped trailer's order can wait longer, as no driver is waiting.
-        const orderWait = drop ? between(20, 180) : (random() < 0.2 ? between(16, 45) : between(0, 12)) * slowWait
+        // Shipping marks the order ready (the product is staged) and the dock board tells everyone at once:
+        // for a pickup usually within 10 min of check-in, about 1 in 5 later; a dropped trailer's order can
+        // wait longer, as no driver is waiting.
+        const orderWait = drop ? between(20, 180) : random() < 0.2 ? between(12, 40) : between(2, 10)
         const orderReadyAt = Math.round(e.createdAt + orderWait * MIN)
         if (orderReadyAt <= now) Object.assign(e, { orderReadyAt, orderReadyBy: 'Shipping' })
-        // Then it queues for the door that frees up first.
+        // Then it queues for the door that frees up first; Shipping assigns it from the board.
         let door = 0
         DOCKS.forEach((_, i) => {
           if (doorFree[i] < doorFree[door]) door = i
         })
-        const dockAt = Math.max(orderReadyAt + between(3, 14) * slowWait * MIN, doorFree[door])
-        // SAMPLE: today Dock 4 (short-handed) takes about 70% longer.
-        const slowDoor = isToday && DOCKS[door] === '4'
-        let dwell = between(50, 125) * slowDock * (slowDoor ? 1.7 : 1) * MIN
-        const toGate = between(4, 12) * MIN
+        const dockAt = Math.max(orderReadyAt + between(3, 10) * MIN, doorFree[door])
+        // The dock short a loader that day takes about 70% longer.
+        const slowDoor = DOCKS[door] === shortDock
+        // About 1 pickup in 16, the driver isn't at the truck when the dock is called (asleep, on a break),
+        // so backing in starts 10–40 min late. That is on the carrier's side.
+        const driverDelay = !drop && random() < 0.06 ? between(10, 40) * MIN : 0
+        // About 1 load in 12 is held for a QA or USDA check (temperature, label, sample) before it can go.
+        const qaHold = random() < 0.08 ? between(20, 60) * MIN : 0
+        // Trailer check, loading and inspection at the dock.
+        let work = between(38, 94) * (slowDoor ? 1.7 : 1) * MIN
+        // Release: the inspector signs on the tablet and the bill of lading prints at once. It still runs
+        // long now and then (about 1 in 7), and late in the day when the clerk is busy. Then the driver
+        // checks out at the gate.
+        const releaseMin = between(7, 13) + (random() < 0.14 ? between(10, 25) : 0) + (new Date(arrive).getHours() >= 14 ? between(0, 8) : 0)
+        const toGate = between(3, 6) * MIN
         // A pickup is never on site longer than PICKUP_MAX: when the wait for a dock ran long, its time at
-        // the dock is cut short (to no less than 50 min). Same random draws, so the rest stays the same.
-        if (!drop) dwell = Math.max(Math.min(dwell, arrive + PICKUP_MAX - (dockAt + trailerDelay + recheckDelay + toGate)), 50 * MIN)
-        // A pickup leaves through the gate; a dropped trailer is released to the yard a few minutes after
-        // it passes, which frees the dock, and is hooked by a driver a few hours later (now and then overnight).
-        const pickupDepart = Math.round(dockAt + trailerDelay + dwell + recheckDelay + toGate)
+        // the dock is cut short (to no less than 38 min).
+        if (!drop) work = Math.max(Math.min(work, arrive + PICKUP_MAX - (dockAt + driverDelay + trailerDelay + recheckDelay + qaHold + releaseMin * MIN + toGate)), 38 * MIN)
+        // The day's breakdown hits the truck loading at that dock when it happens; it can stay past PICKUP_MAX.
+        if (driverDelay) cause = 'driverwait'
+        const start = dockAt + driverDelay
+        if (breakdown && !breakdown.hit && DOCKS[door] === breakdown.dock && start <= breakdown.at && start + trailerDelay + work > breakdown.at) {
+          breakdown.hit = true
+          work += breakdown.mins * MIN
+          cause = 'equipment'
+        }
         if (dockAt <= now) {
           e.dockDoor = DOCKS[door]
           e.dockAssignedAt = Math.round(dockAt)
         }
-        // Everything at a dock is inspected; the inspector then releases it partway through the time left.
-        const firstInspectAt = Math.round(dockAt + trailerDelay + dwell * 0.75)
-        const inspectedAt = Math.round(firstInspectAt + recheckDelay)
+        // Everything at a dock is inspected (and now and then held), then released.
+        const firstInspectAt = Math.round(start + trailerDelay + work)
+        const inspectedAt = Math.round(firstInspectAt + recheckDelay + qaHold)
+        const pickupReleaseAt = Math.round(inspectedAt + releaseMin * MIN)
+        // A pickup leaves through the gate; a dropped trailer is released to the yard a few minutes after
+        // it passes, which frees the dock, and is hooked by a driver a few hours later (now and then overnight).
+        const pickupDepart = Math.round(pickupReleaseAt + toGate)
         const yardAt = Math.round(inspectedAt + between(4, 10) * MIN)
         // A driver hooks a loaded drop trailer 1-5 h after it's parked; now and then it waits overnight (8-14 h).
-        // Same number of random draws as before, so the rest of the sample doesn't change.
         depart = drop ? yardAt + Math.round((random() < 0.06 ? between(8, 14) : between(1, 5)) * 60) * MIN : pickupDepart
         doorFree[door] = drop ? yardAt : pickupDepart
         // Loading & Inspection's "Loading started / finished": a short pre-load, then loading, then the
         // inspection (each now and then running long).
         // The dock technician who checks and loads the trailer (picked without random() so the rest of the sample stays the same).
         const technician = TECHNICIANS[(n * 7) % TECHNICIANS.length]
-        const firstTrailerAt = Math.round(dockAt + (2 + ((n * 5) % 9)) * MIN)
+        const firstTrailerAt = Math.round(start + (2 + ((n * 5) % 9)) * MIN)
         const loadStartedAt = Math.round(firstTrailerAt + 2 * MIN + trailerDelay)
         const loadFinishedAt = Math.round(firstInspectAt - (9 + ((n * 3) % 9)) * MIN)
         if (loadFinishedAt > loadStartedAt + 5 * MIN) {
@@ -274,7 +303,7 @@ export function makeSampleEntries(now = Date.now()) {
           if (loadStartedAt <= now) e.loadStartedAt = loadStartedAt
           if (loadFinishedAt <= now) e.loadFinishedAt = loadFinishedAt
           // SAMPLE: Shipping noted why Dock 4's loads ran long today.
-          if (slowDoor && loadStartedAt <= now) e.delayReason = { id: 'crew', by: 'Shipping', at: Math.min(now, loadFinishedAt) }
+          if (isToday && slowDoor && loadStartedAt <= now) e.delayReason = { id: 'crew', by: 'Shipping', at: Math.min(now, loadFinishedAt) }
         }
         const failedNow = loadFail && inspectedAt > now
         if (firstInspectAt <= now) {
@@ -298,7 +327,7 @@ export function makeSampleEntries(now = Date.now()) {
           }
         }
         if (inspectedAt <= now) {
-          const releasedAt = drop ? yardAt : Math.round(inspectedAt + (depart - inspectedAt) * (0.35 + random() * 0.4))
+          const releasedAt = drop ? yardAt : pickupReleaseAt
           if (releasedAt <= now) {
             e.release = {
               releasedAt,
@@ -336,6 +365,7 @@ export function makeSampleEntries(now = Date.now()) {
         }
       }
       entries.push(e)
+      if (cause) causeOf.set(e, cause)
     }
   }
   // So the boards show a live Re-check: if no truck on site is failing, the latest one waiting for its
@@ -355,10 +385,29 @@ export function makeSampleEntries(now = Date.now()) {
     e.release.spot = String(spot)
     used.add(e.release.spot)
   }
-  // A load sheet on every visit (SAMPLE), and a delay reason on past visits over 2 hours. Both draw from
-  // their own seeds, so the visits above stay the same.
+  // SAMPLE: two free docks for Shipping to assign. The day above hands each dock to the next truck the
+  // moment it frees up, so there is never a free dock while a truck waits. Here the two pickups that got a
+  // dock most recently (not yet inspected, Dock 4 left alone) go back to "order ready, no dock yet".
+  const unassign = entries
+    .filter((e) => !e.timeOut && e.dockDoor && e.dockDoor !== '4' && e.orderReadyAt && e.visitPurpose[0] === 'Pickup' && !e.loadingInspection && !e.release)
+    .sort((a, b) => Number(!!a.trailerCheck) - Number(!!b.trailerCheck) || b.dockAssignedAt - a.dockAssignedAt)
+    .slice(0, 2)
+  for (const e of unassign) {
+    for (const k of ['dockDoor', 'dockAssignedAt', 'trailerCheck', 'loadStartedAt', 'loadFinishedAt']) delete e[k]
+  }
+  // A load sheet on every visit (SAMPLE), and a delay reason on past pickups over 2 hours.
   addSampleLoadSheets(entries)
+  // A pickup over 2 hours held up by a breakdown or a missing driver gets that reason; the rest get the
+  // reason suggested from the step that ran over most.
+  for (const [e, id] of causeOf) {
+    if (!e.timeOut || e.delayReason) continue
+    const left = e.checkedOutAt ?? departureMs(e)
+    if (left - arrivalMs(e) > 120 * MIN) e.delayReason = { id, by: 'Shipping', at: left }
+  }
   addSampleReasons(entries)
+  // A busy shift misses a reason now and then: every 20th is left out, so no week has a perfect record.
+  let kept = 0
+  for (const e of entries) if (e.delayReason && ++kept % 20 === 0) delete e.delayReason
   // Newest first, like the log.
   return entries.reverse()
 }

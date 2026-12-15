@@ -188,7 +188,9 @@ function printEntryLog() {
 // `bare`: no title strip (Shipping's Records tab already names it); the tabs sit beside the search.
 // `onPickDock(id)`: when given (Shipping's Records), Assign dock opens Now to pick the dock on the dock wall.
 // `onReplayDay(day)`: when given, a picked day offers a replay on the 3D yard map (last 30 days).
-export default function EntryLog({ entries, onEdit, onCheckOut, onDelete, onAssignDock, onOrderReady, onPickDock, onReplayDay, initialFilters, bare = false }) {
+// `readOnly` (Shipping's Records): no work buttons and no More menu; each row has View (`onView(id)`), and
+// the table can still be printed and exported.
+export default function EntryLog({ entries, onEdit, onCheckOut, onDelete, onAssignDock, onOrderReady, onPickDock, onReplayDay, onView, readOnly = false, initialFilters, bare = false }) {
   const [tab, setTab] = useState('today')
   const [search, setSearch] = useState('')
   // Header dropdown choices by column id; '' = All.
@@ -461,6 +463,8 @@ export default function EntryLog({ entries, onEdit, onCheckOut, onDelete, onAssi
                       <span className="font-semibold">Dock {e.dockDoor}</span>
                     ) : e.timeOut ? (
                       <Dash />
+                    ) : readOnly ? (
+                      <span className="text-[13px] text-muted">{e.orderReadyAt ? 'Ready for a dock' : isDrop(e) ? 'No dock yet' : 'Order not ready'}</span>
                     ) : !e.orderReadyAt ? (
                       onOrderReady ? (
                         <button type="button" onClick={() => onOrderReady(e.id)} className={ui.btnSmall}>
@@ -482,7 +486,15 @@ export default function EntryLog({ entries, onEdit, onCheckOut, onDelete, onAssi
                     )}
                   </td>
                   <td className="no-print whitespace-nowrap px-3 py-3">
-                    {/* Always shows "More"; picking a choice runs it and the select snaps back. */}
+                    {readOnly ? (
+                      onView && (
+                        <button type="button" onClick={() => onView(e.id)} className={ui.btnSmall} aria-label={`View the entry for trailer ${e.trailerNumber}`}>
+                          <Icon name="view" size={18} />
+                          View
+                        </button>
+                      )
+                    ) : (
+                    /* Always shows "More"; picking a choice runs it and the select snaps back. */
                     <select
                       aria-label={`More for ${e.truckName} ${e.trailerNumber}`}
                       value=""
@@ -501,6 +513,7 @@ export default function EntryLog({ entries, onEdit, onCheckOut, onDelete, onAssi
                       <option value="edit">Edit check in</option>
                       <option value="delete">Delete</option>
                     </select>
+                    )}
                   </td>
                 </tr>
                 )
