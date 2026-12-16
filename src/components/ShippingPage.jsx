@@ -1,5 +1,6 @@
-import { cloneElement, useEffect, useRef, useState } from 'react'
+import { cloneElement, useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '../icons'
+import * as ui from '../ui'
 import { DOCKS } from '../yard'
 import { dayKey, shiftDate } from '../time'
 import { bookingsFromEntries } from '../schedule'
@@ -7,29 +8,26 @@ import { withAppointments } from '../appointments'
 import { AppointmentsSection } from './shipping/appointments'
 import { dockKey, occupiedDocks } from './AssignDock'
 import EntryDialog from './EntryDialog'
+import { BookingPanel, LoadPanel } from './shipping/p8'
 import { ShipHeader, SubTabs } from './shipping/parts'
 import { OrdersTiles, ReportSection } from './shipping/sections'
-import { NowSection, carrierOf, needsYou } from './shipping/now'
+import { NowSection, carrierOf } from './shipping/now'
+import { alertsFor } from './shipping/alerts'
 import { lineUp, planDocks } from './shipping/lineup'
 import { ScheduleSection, scheduleSummary } from './shipping/schedule'
-import { FindOrder, OrderHistory } from './shipping/history'
-import TodayBrief from './TodayBrief'
-import DeskPanel, { DeskBlock } from './DeskPanel'
-import { atDockNow, inYard } from '../handoff'
-import { orderStatus } from '../shippingData'
+import { ShipHeadInfo, ShipTabs } from './shipping/ShipStrip'
 
-// The Shipping tab, for the clerk at the desk. Two groups in the bar: Today (Live board, the clerk's to-do
-// list and free docks; Appointments: the Week calendar to book, move and cancel, and the Day list) and Past
-// days (Records, view only). Docks & loads moved to Loading & Inspection (Dock views) and the Yard map to
-// the Overview. Each section's title is its bar name, with one status line
-// and a "Live" marker. Desk mode: wide screens get the light side panel (DeskPanel) with the sections
-// and today's numbers; narrow screens a row of chips. Partners (Carriers, Customers, Waiting charges) moves to the Overview; its
-// components stay in shipping/sections.jsx.
+// The Shipping tab, for the clerk at the desk. Three sections, as tabs on the navy strip (ShipStrip):
+// Live board (the clerk's to-do list and free docks), Book appointment (the Week calendar to book, move
+// and cancel, and the Day list) and Order history (view only). Docks & loads moved to Loading & Inspection
+// (Dock views) and the Yard map to the Overview. Each section's title says the situation, with one status
+// line. Partners (Carriers, Customers, Waiting charges) moved to the Overview; its components stay in
+// shipping/sections.jsx.
 
 const SECTIONS = [
   { id: 'now', group: 'Today', label: 'Live board', icon: 'now' },
-  { id: 'appointments', group: 'Today', label: 'Appointments', icon: 'calendarCheck' },
-  { id: 'records', group: 'Past days', label: 'Records', icon: 'log' },
+  { id: 'appointments', group: 'Today', label: 'Book appointment', icon: 'calendarCheck' },
+  { id: 'records', group: 'Past days', label: 'Order history', icon: 'history' },
 ]
 const KEY = 'shipping-section'
 // Sections from before this layout, so a remembered one still opens in the right place.
@@ -123,7 +121,7 @@ function DayPicker({ day, today, onChange }) {
 // `onNotice(text | { text, undo })` shows a notice at the bottom of the screen. `onFillDocks` (SAMPLE)
 // fills every dock and lines up trucks behind them, to show the line-up.
 // `appointments`: pickups booked ahead (Appointments); today's join `schedule` here, on Shipping only.
-export default function ShippingPage({ entries, schedule = [], appointments = [], onBook, onMoveAppt, onCancelAppt, onAssignDock, onOrderReady, onDelayReason, onNotice, onEdit, onUpdateEntry, onCheckOut, onFillDocks, log }) {
+export default function ShippingPage({ entries, schedule = [], appointments = [], onBook, onMoveAppt, onCancelAppt, onCancelBooking, onReschedule, onAssignDock, onDelayReason, onBol, onNotice, onEdit, onUpdateEntry, onCheckOut, onFillDocks, log }) {
   const [now, setNow] = useState(Date.now)
   const [section, setSection] = useState(() => {
     try {
@@ -134,16 +132,13 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
     }
   })
   const [recordTab, setRecordTab] = useState('log')
-  // The full Today in brief, opened from the side panel's "Show the full brief" (wide screens).
-  const [briefOpen, setBriefOpen] = useState(false)
-  // The full brief opens under the section, so the to-do list stays on top; the page scrolls to it.
-  const briefRef = useRef(null)
-  useEffect(() => {
-    if (briefOpen) briefRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }, [briefOpen])
-  // The entry open in the View entry pop-up, and the order open in the order history pop-up.
+  // The entry open in the View entry pop-up.
   const [viewingId, setViewingId] = useState(null)
-  const [historyId, setHistoryId] = useState(null)
+  // The load open in the Selected load panel (p8.jsx).
+  const [loadId, setLoadId] = useState(null)
+  const closeLoad = useCallback(() => setLoadId(null), [])
+  // Goes up each time "+ New appointment" is tapped, so Book appointment opens its form ready to type.
+  const [newAppt, setNewAppt] = useState(0)
   // The day the Day list shows (today unless the clerk picks another).
   const [schedDay, setSchedDay] = useState(() => dayKey(new Date()))
   // Appointments: 'week' (calendar) or 'day' (list), remembered for the session.
@@ -235,20 +230,31 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [openKey])
 
-  // Figures for the sidebar and the titles.
-  const rows = needsYou({ entries, schedule: day, now, calls, plan })
-  const todo = rows.filter((r) => !r.info)
-  const anyLate = todo.some((r) => r.kind === 'late')
+  // Figures for the tabs and the titles: the open alerts (alerts.jsx), red when any is red.
+  const alerts = alertsFor({ entries, schedule: day, now, plan, calls })
+  const anyRed = alerts.some((x) => x.tone === 'red')
   const sched = scheduleSummary(day, null, now)
   const counts = {
-    now: todo.length ? { count: todo.length, tone: anyLate ? 'danger' : 'warn', words: `${plural(todo.length, 'thing')} ${todo.length === 1 ? 'needs' : 'need'} action` } : {},
+    now: alerts.length ? { count: alerts.length, tone: anyRed ? 'danger' : 'warn', words: `${plural(alerts.length, 'open alert')}` } : {},
     appointments: sched.late ? { count: sched.late, tone: 'danger', words: `${plural(sched.late, 'truck')} late or not here` } : {},
   }
-  const onSite = entries.filter((e) => !e.timeOut)
 
   const view = (id) => setViewingId(id)
-  // "Find an order" sits in the title row of every section.
-  const find = <FindOrder entries={entries} onOpen={setHistoryId} />
+  // "+ New appointment" in the strip: Book appointment on the Week calendar, with the Book a truck form.
+  const newAppointment = () => {
+    setMoving(null)
+    setApptView('week')
+    select('appointments')
+    setNewAppt((n) => n + 1)
+  }
+  // Reschedule (Coming up today): Book appointment opens with the booking's load filled in.
+  const [moving, setMoving] = useState(null)
+  const reschedule = (b) => {
+    setMoving(b)
+    setApptView('week')
+    select('appointments')
+    setNewAppt((n) => n + 1)
+  }
   const today = dayKey(new Date(now))
   const isToday = schedDay === today
   // A day ahead shows its appointments; a past day the trucks that arrived with a booked time.
@@ -268,13 +274,15 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
           entries={entries}
           schedule={day}
           now={now}
-          rows={rows}
-          calls={calls}
+          alerts={alerts}
           onCall={call}
+          calls={calls}
+          onBook={newAppointment}
+          onReschedule={reschedule}
+          onCancelBooking={onCancelBooking}
           onStage={markStaged}
           onView={view}
           onAssignDock={onAssignDock}
-          onOrderReady={onOrderReady}
           onDelayReason={onDelayReason}
           onOpenSchedule={() => {
             setSchedDay(today)
@@ -282,8 +290,8 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
             select('appointments')
           }}
           plan={plan}
-          picking={null}
-          onCancelPick={() => {}}
+          onOpenLoad={setLoadId}
+          openLoadId={loadId}
           onMoveUp={MOVE_UP ? moveUp : undefined}
           sampleLoaded={entries.some((e) => e.sample)}
           onFillDocks={onFillDocks}
@@ -308,7 +316,7 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
             <ScheduleSection key={schedDay} schedule={shownDay} entries={entries} now={now} onStage={markStaged} onView={view} isToday={isToday} />
           </>
         ) : (
-          <AppointmentsSection appointments={appointments} todayBookings={day} entries={entries} now={now} onBook={onBook} onMove={onMoveAppt} onCancel={onCancelAppt} />
+          <AppointmentsSection appointments={appointments} todayBookings={day} entries={entries} now={now} onBook={onBook} onMove={onMoveAppt} onCancel={onCancelAppt} newSignal={newAppt} onNewDone={() => setNewAppt(0)} moving={moving} onReschedule={onReschedule} onStopMoving={() => setMoving(null)} />
         )}
       </>
     ),
@@ -330,9 +338,8 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
   // The section's header (from the Shipping mockup): breadcrumb, a title that says the situation, one line
   // under it on the other sections, Live and the search, then the sections as underline tabs.
   const head = {
-    now: { title: todo.length ? `${plural(todo.length, 'thing')} ${todo.length === 1 ? 'needs' : 'need'} action` : 'No action required right now' },
     appointments: {
-      title: 'Appointments',
+      title: 'Book appointment',
       line:
         apptView === 'day'
           ? schedLine
@@ -342,14 +349,23 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
               return `Book pickups for the coming days, then move or cancel them here.${tomorrow ? ` ${plural(tomorrow, 'truck')} booked for tomorrow.` : ''}`
             })(),
     },
-    records: { title: 'Records', line: 'Every truck that came through the gate, and the daily report. View only: print or export what you need.' },
+    records: { title: 'Order history', line: 'Every truck that came through the gate, and the daily report. View only: print or export what you need.' },
   }[section]
   const sectionLabel = SECTIONS.find((x) => x.id === section)?.label
 
   return (
-    // Desk mode: the light side panel on the left (a row of chips on narrow screens), then one column up
-    // to 1600px wide: Today in brief (Live board only), then the section.
-    <div ref={top} className="mx-auto grid w-full max-w-[1820px] scroll-mt-[calc(var(--header-h,114px)+16px)] grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[220px_minmax(0,1fr)]">
+    // Desk mode, one column up to 1820px wide: the Shipping tabs and "+ New appointment", the section's
+    // title, then the section. The date, clock, clerk and sync badge sit in the app header (ShipHeadInfo).
+    <div ref={top} className="mx-auto grid w-full max-w-[1820px] scroll-mt-[calc(var(--header-h,114px)+16px)] grid-cols-[minmax(0,1fr)] gap-5">
+      <ShipHeadInfo />
+      <ShipTabs tabs={SECTIONS.map((x) => ({ id: x.id, label: x.label, icon: x.icon, ...counts[x.id] }))} current={section} onTab={select} onNew={newAppointment} />
+      {section === 'now' && entries.some((x) => x.id === loadId) && (
+        <LoadPanel entry={entries.find((x) => x.id === loadId)} entries={entries} now={now} schedule={day} onClose={closeLoad} onAssignDock={onAssignDock} onDelayReason={onDelayReason} onBol={onBol} />
+      )}
+      {/* A booking whose truck hasn't arrived opens in the Selected load panel too ("bk:" + booking id, from Today's loads). */}
+      {section === 'now' && String(loadId).startsWith('bk:') && day.some((a) => `bk:${a.id}` === loadId) && (
+        <BookingPanel booking={day.find((a) => `bk:${a.id}` === loadId)} now={now} onClose={closeLoad} />
+      )}
       <EntryDialog
         entry={entries.find((x) => x.id === viewingId) ?? null}
         entries={entries}
@@ -359,59 +375,20 @@ export default function ShippingPage({ entries, schedule = [], appointments = []
           setViewingId(null)
         }}
       />
-      <OrderHistory entry={entries.find((x) => x.id === historyId) ?? null} onClose={() => setHistoryId(null)} />
-      <DeskPanel
-        title="Shipping"
-        label="Shipping sections"
-        wideOnly
-        items={SECTIONS.map((x) => ({ ...x, ...counts[x.id] }))}
-        current={section}
-        onPick={select}
-      >
-        <DeskBlock
-          title="Today in brief"
-          rows={[
-            // The same names and counts as the full brief and the other sections use.
-            ['On site', onSite.length],
-            ['Waiting for order', onSite.filter((e) => !inYard(e) && orderStatus(e) === 'Waiting for order').length],
-            ['Waiting for a dock', line.length, line.length ? 'warn' : undefined],
-            ['At the docks', onSite.filter(atDockNow).length],
-            ['Booked today', day.length],
-            ['Past booked time', sched.late, sched.late ? 'danger' : undefined],
-          ]}
-        >
-          <button type="button" aria-expanded={briefOpen} onClick={() => setBriefOpen((v) => !v)} className="mt-2 min-h-11 cursor-pointer text-[14px] font-semibold text-signal hover:underline">
-            {briefOpen ? 'Hide the full brief' : 'Show the full brief'}
-          </button>
-        </DeskBlock>
-      </DeskPanel>
       <div className="grid min-w-0 content-start gap-5">
-        <ShipHeader
-          crumb={`Shipping / ${sectionLabel}`}
-          title={head.title}
-          line={head.line}
-          now={now}
-          search={find}
-          tabs={SECTIONS.map((x) => ({ id: x.id, label: x.label, ...counts[x.id] }))}
-          current={section}
-          onTab={select}
-        />
-        {/* The full Today in brief: opened from the side panel on wide screens; on narrow screens (no panel
-            numbers) it stays as the folded one-line strip on the Live board. It gets the Live board's booking
-            list (with orders marked staged here) and its count of things that need action, so they agree. */}
-        {section === 'now' && !briefOpen && (
-          <div className="min-w-0 lg:hidden">
-            <TodayBrief key="brief-shipping" role="shipping" entries={entries} schedule={day} needs={todo.length} compact />
-          </div>
-        )}
+        {/* The Live board has no title block: the tabs and the Alerts panel's open count say it all. */}
+        {section !== 'now' && <ShipHeader crumb={`Shipping / ${sectionLabel}`} title={head.title} line={head.line} />}
         <div key={section} className="grid min-w-0 animate-fade content-start gap-5">
           {body}
         </div>
-        {briefOpen && (
-          <div ref={briefRef} className="min-w-0 scroll-mt-[calc(var(--header-h,114px)+16px)]">
-            <TodayBrief key="brief-shipping" role="shipping" entries={entries} schedule={day} needs={todo.length} compact={false} />
-          </div>
-        )}
+        {/* The Shipping chat opens from the bottom of the page, so no floating bubble sits over the rows. */}
+        <div className="no-print flex flex-wrap items-center justify-end gap-3 border-t border-hair pt-4">
+          <span className="text-[14px] text-muted">Need the Gate or the Dock?</span>
+          <button type="button" onClick={() => window.dispatchEvent(new Event('open-messages'))} className={ui.btnSmall}>
+            <Icon name="messages" size={18} />
+            Chat
+          </button>
+        </div>
       </div>
     </div>
   )

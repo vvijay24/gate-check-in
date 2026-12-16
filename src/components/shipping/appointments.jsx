@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { DOCKS } from '../../yard'
 import * as ui from '../../ui'
 import { Icon } from '../../icons'
 import { clock12, clockTime, dayKey, shiftDate } from '../../time'
@@ -71,7 +72,7 @@ function WhenPicker({ days, list, value, onChange, exceptId, now, errors = {} })
       </div>
       {value.day && (
         <div id="field-apptHour">
-          <span className={fieldLabel}>Time · {PER_HOUR} trucks an hour fit our 6 docks</span>
+          <span className={fieldLabel}>Time · {PER_HOUR} trucks an hour fit our {DOCKS.length} docks</span>
           <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6 xl:grid-cols-4">
             {HOURS.map((h) => {
               const left = PER_HOUR - takenAt(list, value.day, h, exceptId)
@@ -93,7 +94,7 @@ function WhenPicker({ days, list, value, onChange, exceptId, now, errors = {} })
           {errors.hour && <p className={ui.errorText + ' mt-1'}>{errors.hour}</p>}
           {value.hour != null && (() => {
             // Bookings already at each minute of this hour. Two trucks at the same minute is allowed (there
-            // are 6 docks), but the clerk should see it before picking.
+            // are several docks), but the clerk should see it before picking.
             const at = (m) => list.filter((x) => x.day === value.day && x.time === `${String(value.hour).padStart(2, '0')}:${m}` && x.id !== exceptId).length
             const clock = (m) => `${hourLabel(value.hour).split(' ')[0]}:${m}`
             const here = at(value.min)
@@ -113,7 +114,7 @@ function WhenPicker({ days, list, value, onChange, exceptId, now, errors = {} })
                 </div>
                 {here > 0 && (
                   <p className="mt-1.5 text-[13px] text-warn-ink">
-                    {here === 1 ? 'Another truck is' : `${here} trucks are`} already booked at {clock(value.min)}. That's allowed with 6 docks, or pick a free minute.
+                    {here === 1 ? 'Another truck is' : `${here} trucks are`} already booked at {clock(value.min)}. That's allowed with {DOCKS.length} docks, or pick a free minute.
                   </p>
                 )}
               </>
@@ -130,9 +131,15 @@ const whenWords = (w) => `${dayLabel(w.day)}, ${clock12(timeOf(w))}`
 
 const EMPTY = { orderNo: '', carrier: '', otherCarrier: '', customer: '', otherCustomer: '', kind: 'Fresh', pallets: 22 }
 
-// The Book a truck form.
-function BookForm({ list, days, when, setWhen, onBook, now }) {
-  const [f, setF] = useState(EMPTY)
+// The Book a truck form. `moving` (Reschedule from the Live board): today's booking being moved. The form
+// starts filled in with its load, keeps its Order No and type, and books the new time in its place.
+const fromBooking = (b) => {
+  const carrier = b.carrier === 'Pickup' || CARRIERS.includes(b.carrier) ? b.carrier : 'Other'
+  const customer = CUSTOMERS.includes(b.customer) ? b.customer : 'Other'
+  return { ...EMPTY, orderNo: b.orderNo, carrier, otherCarrier: carrier === 'Other' ? b.carrier : '', customer, otherCustomer: customer === 'Other' ? b.customer : '', kind: b.kind || 'Fresh', pallets: b.pallets || 22 }
+}
+function BookForm({ list, days, when, setWhen, onBook, now, moving, onStopMoving }) {
+  const [f, setF] = useState(() => (moving ? fromBooking(moving) : EMPTY))
   const [errors, setErrors] = useState({})
   const set = (k, v) => setF((x) => ({ ...x, [k]: v }))
   const carrier = f.carrier === 'Other' ? f.otherCarrier.trim() : f.carrier
@@ -142,7 +149,7 @@ function BookForm({ list, days, when, setWhen, onBook, now }) {
   const sameCarrier = ready && carrier ? list.filter((a) => a.day === when.day && a.carrier === carrier) : []
   const submit = (ev) => {
     ev.preventDefault()
-    const dup = list.find((a) => a.orderNo === orderNo)
+    const dup = list.find((a) => a.orderNo === orderNo && !(moving && a.orderNo === moving.orderNo))
     const err = {
       ...(!when.day && { day: 'Pick a day.' }),
       ...(when.day && when.hour == null && { hour: 'Pick a time.' }),
@@ -155,7 +162,7 @@ function BookForm({ list, days, when, setWhen, onBook, now }) {
       document.getElementById(`field-appt${Object.keys(err)[0][0].toUpperCase()}${Object.keys(err)[0].slice(1)}`)?.scrollIntoView({ block: 'center', behavior: 'smooth' })
       return
     }
-    onBook({ day: when.day, time: timeOf(when), orderNo, carrier, customer, kind: f.kind, pallets: f.pallets })
+    onBook({ day: when.day, time: timeOf(when), orderNo, carrier, customer, kind: f.kind, pallets: f.pallets, ...(moving && { type: moving.type }) })
     setF(EMPTY)
     setWhen({ day: when.day, hour: null, min: '00' })
   }
@@ -164,6 +171,17 @@ function BookForm({ list, days, when, setWhen, onBook, now }) {
     // The fields scroll inside the panel; the Book button and "Still needed" stay pinned at the bottom.
     <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
       <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4">
+      {moving && (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl bg-warn px-3 py-2.5 text-[13.5px] text-warn-ink">
+          <Icon name="calendar" size={16} className="shrink-0" />
+          <span className="min-w-0 flex-1">
+            Rescheduling <b>{moving.orderNo}</b> ({moving.type === 'Drop Trailer' ? 'drop' : 'pickup'}), booked for today at {clock12(moving.time)}. Pick the new day and time.
+          </span>
+          <button type="button" onClick={onStopMoving} className={ui.btnGhost + ' min-h-9 px-2 text-[13px]'}>
+            Stop rescheduling
+          </button>
+        </div>
+      )}
       <WhenPicker days={days} list={list} value={when} onChange={setWhen} now={now} errors={errors} />
       <div id="field-apptOrderNo">
         <label htmlFor="appt-order" className={fieldLabel}>
@@ -244,7 +262,7 @@ function BookForm({ list, days, when, setWhen, onBook, now }) {
       <div className="grid gap-1.5 border-t border-hair bg-panel px-4 pt-3 pb-4">
         <button type="submit" className={ui.btnSmallPrimary + ' min-h-13 w-full text-[16px]'}>
           <Icon name="calendarCheck" size={19} />
-          {ready ? `Book · ${whenWords(when)}` : 'Book this truck'}
+          {moving ? (ready ? `Move to ${whenWords(when)}` : 'Pick the new time') : ready ? `Book · ${whenWords(when)}` : 'Book this truck'}
         </button>
         {missing.length > 0 && <p className="text-[13px] text-muted">Still needed: {missing.join(', ')}.</p>}
       </div>
@@ -288,7 +306,7 @@ function BookingPanel({ a, list, days, entries, now, onMove, onCancel, onClose }
           Arrived: trailer {arrived.trailerNumber || '—'} checked in at {clock12(arrived.timeIn)}. It can't be moved now.
         </p>
       ) : a.readOnly ? (
-        <p className="rounded-xl bg-signal-tint px-3 py-2.5 text-[13px] text-muted">This booking is on today's schedule but wasn't made in Appointments, so it can't be moved or cancelled here.</p>
+        <p className="rounded-xl bg-signal-tint px-3 py-2.5 text-[13px] text-muted">This booking is on today's schedule but wasn't made in Book appointment, so it can't be moved or cancelled here.</p>
       ) : past ? (
         <p className="rounded-xl bg-signal-tint px-3 py-2.5 text-[13px] text-muted">This booked time has passed, so it can't be moved. It shows on the Live board until the truck arrives or is a no-show.</p>
       ) : (
@@ -324,7 +342,9 @@ function BookingPanel({ a, list, days, entries, now, onMove, onCancel, onClose }
 // `todayBookings`: today's whole list (the same one Today's list and Now use). Its bookings that weren't
 // made here (the day's own schedule) show in today's column too, so the counts agree; they open their
 // details only, since they can't be moved or cancelled here.
-export function AppointmentsSection({ appointments: own, todayBookings = [], entries, now, onBook, onMove, onCancel }) {
+// `newSignal`: above 0 when "+ New appointment" was tapped; the Book a truck form opens (closing any booking
+// shown), scrolls into view and takes the focus on its first field, then `onNewDone()` clears the signal.
+export function AppointmentsSection({ appointments: own, todayBookings = [], entries, now, onBook, onMove, onCancel, newSignal = 0, onNewDone, moving, onReschedule, onStopMoving }) {
   const today = dayKey(new Date(now))
   const fromSchedule = todayBookings
     .filter((b) => !b.appointment)
@@ -372,6 +392,20 @@ export function AppointmentsSection({ appointments: own, todayBookings = [], ent
     setOpenId(a.id)
     show()
   }
+  useEffect(() => {
+    if (!newSignal) return
+    setOpenId(null)
+    // After the form has rendered: bring it into view and put the focus on the first day to pick.
+    const t = setTimeout(() => {
+      panel.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      // Days already gone are disabled, so the first one that can still be picked.
+      panel.current?.querySelector('#field-apptDay button:not(:disabled), #appt-order')?.focus({ preventScroll: true })
+      onNewDone?.()
+    }, 50)
+    return () => clearTimeout(t)
+    // Only when the button is tapped.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [newSignal])
 
   return (
     <div className="grid gap-5">
@@ -506,7 +540,7 @@ export function AppointmentsSection({ appointments: own, todayBookings = [], ent
               <Icon name={open ? 'calendar' : 'calendarCheck'} size={19} />
             </span>
             <h3 id="appt-panel" className="font-display text-[18px] font-bold">
-              {open ? `Booking ${open.orderNo}` : 'Book a truck'}
+              {open ? `Booking ${open.orderNo}` : moving ? `Reschedule ${moving.orderNo}` : 'Book a truck'}
             </h3>
           </div>
           {open ? (
@@ -527,7 +561,7 @@ export function AppointmentsSection({ appointments: own, todayBookings = [], ent
             />
             </div>
           ) : (
-            <BookForm list={appointments} days={days} when={when} setWhen={setWhen} onBook={onBook} now={now} />
+            <BookForm key={moving?.id ?? 'new'} list={appointments} days={days} when={when} setWhen={setWhen} onBook={moving ? (a) => (onReschedule(moving, a), onStopMoving()) : onBook} now={now} moving={moving} onStopMoving={onStopMoving} />
           )}
         </aside>
       </div>

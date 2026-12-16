@@ -58,6 +58,12 @@ import {
   Users,
   Warehouse,
   X,
+  Plus,
+  UserRound,
+  Wifi,
+  WifiOff,
+  Ellipsis,
+  CalendarX,
 } from 'lucide-react'
 
 // One icon per meaning, so the same thing looks the same everywhere. Icons sit beside a word and are
@@ -126,6 +132,13 @@ export const ICONS = {
   packageCheck: PackageCheck,
   coins: Coins,
   scale: Scale,
+  // Shipping strip
+  plus: Plus,
+  clerk: UserRound,
+  synced: Wifi,
+  syncLost: WifiOff,
+  more: Ellipsis,
+  cancelBooking: CalendarX,
 }
 
 export function Icon({ name, size = 20, className = '' }) {

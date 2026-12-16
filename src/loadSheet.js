@@ -92,6 +92,11 @@ export function addSampleLoadSheets(entries) {
       setPoint: rule.set,
       ...(e.loadFinishedAt && { boxTemp: Math.round((rule.set + off) * 10) / 10, readAt: e.loadFinishedAt }),
     }
+    // The reefer set at the trailer check is the load sheet's set point; about 1 in 25 was set wrong. A wrong
+    // one is only left on a load not inspected yet: the inspection would have caught it, so a load that
+    // passed or left always matches.
+    const wrong = random() < 0.04 && !e.loadingInspection && !e.timeOut && !e.release
+    if (e.trailerCheck) e.trailerCheck.setPoint = String(wrong ? rule.set + 6 : rule.set)
   }
   return entries
 }

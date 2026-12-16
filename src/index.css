@@ -46,6 +46,8 @@
   --color-warn-ink: #6E4B00;
   /* Deeper amber (3:1 on white and on the yard asphalt) for warn bars, meters and waiting trucks */
   --color-warn-edge: #B07800;
+  /* "Waiting for dock" in Today's numbers: a deeper amber that keeps white text readable (5.0:1). */
+  --color-stage-wait: #B45309;
 
   /* Visit types, as in the kit's charts: delivery navy-2, pickup yolk, drop teal */
   --color-delivery: #2F5F95;

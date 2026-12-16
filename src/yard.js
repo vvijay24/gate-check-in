@@ -2,7 +2,7 @@
 import { DETENTION } from './turnaround/targets'
 
 // The yard's dock doors, shown as tiles in Dock Status and on the yard map.
-export const DOCKS = ['1', '2', '3', '4', '5', '6']
+export const DOCKS = ['1', '2', '3', '4', '5', '6', '7', '8']
 
 // Parking spots the yard map draws for the yard lane. The data has no numbered spots; this is drawing only.
 export const STAGING_BAYS = 6

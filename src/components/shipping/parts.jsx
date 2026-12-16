@@ -43,64 +43,14 @@ export function PageTitle({ title, line, now, children }) {
 }
 
 // The top of every Shipping section (desk mode, from the Shipping mockup): "Shipping / Live board" above a
-// big title that says the situation ("17 things need action"), an optional line under it, the Live pill
-// and the order search on the right, then the sections as underline tabs with their counts.
-// `tabs`: [{ id, label, count?, tone?: 'danger' | 'warn', words? }].
-export function ShipHeader({ crumb, title, line, now, search, tabs, current, onTab }) {
+// big title that says the situation ("17 things need action") and an optional line under it. The clock,
+// sync badge and section tabs are in the navy strip above (ShipStrip).
+export function ShipHeader({ crumb, title, line }) {
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <p className="text-[13px] text-muted">{crumb}</p>
-          <h2 className="font-display text-[30px] leading-tight font-bold">{title}</h2>
-          {line && <p className="mt-1 max-w-[820px] text-[15px] text-muted">{line}</p>}
-        </div>
-        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-          {now != null && (
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-ok/30 bg-ok-soft px-2 py-0.5 text-[13px] font-semibold text-ok">
-              <i className="inline-block size-1.5 rounded-full bg-ok" aria-hidden="true" />
-              Live, {clockTime(now)}
-            </span>
-          )}
-          {search}
-          {/* The Shipping chat opens from here, so no floating bubble sits over the rows. */}
-          <button type="button" onClick={() => window.dispatchEvent(new Event('open-messages'))} className={ui.btnSmall + ' no-print'}>
-            <Icon name="messages" size={18} />
-            Chat
-          </button>
-        </div>
-      </div>
-      {/* On wide screens the side panel lists the sections, so these tabs show only on smaller screens. */}
-      <nav aria-label="Shipping sections" className="no-print no-scrollbar flex gap-6 overflow-x-auto overflow-y-hidden border-b border-hair lg:hidden">
-        {tabs.map((t) => {
-          const on = t.id === current
-          return (
-            <button
-              key={t.id}
-              type="button"
-              aria-current={on ? 'page' : undefined}
-              onClick={() => onTab(t.id)}
-              className={
-                '-mb-px inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 border-b-2 text-[15px] whitespace-nowrap transition-colors duration-150 ' +
-                (on ? 'border-signal font-semibold text-ink' : 'border-transparent text-muted hover:text-ink')
-              }
-            >
-              {t.label}
-              {t.count > 0 && (
-                <span
-                  className={
-                    'code rounded-md border px-1.5 text-[12px] leading-[18px] ' +
-                    (t.tone === 'danger' ? 'border-danger/30 bg-danger-soft text-danger' : t.tone === 'warn' ? 'border-warn-edge/40 bg-warn text-warn-ink' : 'border-line text-muted')
-                  }
-                >
-                  <span aria-hidden={t.words ? true : undefined}>{t.count}</span>
-                  {t.words && <span className="sr-only">{t.words}</span>}
-                </span>
-              )}
-            </button>
-          )
-        })}
-      </nav>
+    <div className="min-w-0">
+      <p className="text-[13px] text-muted">{crumb}</p>
+      <h2 className="font-display text-[30px] leading-tight font-bold">{title}</h2>
+      {line && <p className="mt-1 max-w-[820px] text-[15px] text-muted">{line}</p>}
     </div>
   )
 }

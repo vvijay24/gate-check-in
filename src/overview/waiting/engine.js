@@ -5,6 +5,7 @@
 // Text from the gate log is escaped (esc) or stripped of < and > in rows.js before it reaches the HTML.
 /* eslint-disable */
 import './waiting.css'
+import { DOCKS } from '../../yard'
 
 const MARKUP = "<div class=\"wo\"><svg width=\"0\" height=\"0\" style=\"position:absolute\" aria-hidden=\"true\">\n  <defs>\n    <pattern id=\"hatch\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect width=\"6\" height=\"6\" fill=\"#fff\"/><rect width=\"3\" height=\"6\" fill=\"#000\"/></pattern>\n    <pattern id=\"hatch-light\" width=\"6\" height=\"6\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(135)\"><rect width=\"6\" height=\"6\" fill=\"#ddd\"/><rect width=\"1.6\" height=\"6\" fill=\"#444\"/></pattern>\n    <pattern id=\"stripe-gold\" width=\"7\" height=\"7\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(45)\"><rect width=\"7\" height=\"7\" class=\"pt-gold-soft\"/><rect width=\"2.6\" height=\"7\" class=\"pt-gold\"/></pattern>\n    <pattern id=\"hatch-grey\" width=\"5\" height=\"5\" patternUnits=\"userSpaceOnUse\" patternTransform=\"rotate(135)\"><rect width=\"5\" height=\"5\" class=\"pt-grey-soft\"/><rect width=\"1.4\" height=\"5\" class=\"pt-grey\"/></pattern>\n    <pattern id=\"dots\" width=\"5\" height=\"5\" patternUnits=\"userSpaceOnUse\"><rect width=\"5\" height=\"5\" fill=\"#ccc\"/><circle cx=\"2.5\" cy=\"2.5\" r=\"1.2\" fill=\"#333\"/></pattern>\n  </defs>\n</svg>\n\n<div class=\"app\">\n<nav class=\"rail\" aria-label=\"Dashboard menu\">\n  <div class=\"rail-brand\"><div class=\"brand-chip\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M22 8.35V20a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8.35A2 2 0 0 1 3.26 6.5l8-3.2a2 2 0 0 1 1.48 0l8 3.2A2 2 0 0 1 22 8.35Z\"/><path d=\"M6 18h12\"/><path d=\"M6 14h12\"/><rect width=\"12\" height=\"12\" x=\"6\" y=\"10\"/></svg></div><div><b>Gate &amp; Yard</b><small>Poultry plant</small></div></div>\n  <p class=\"rail-h\">Pages</p>\n  <div class=\"tabs\" role=\"tablist\" id=\"tabs\" aria-label=\"Dashboard pages\" aria-orientation=\"vertical\"></div>\n  <div class=\"rail-sec\">\n    <button class=\"rbtn\" id=\"tourBtn\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\"><polygon points=\"6 3 20 12 6 21 6 3\"/></svg>Auto tour</button>\n    <button class=\"rbtn\" id=\"bwBtn\" aria-pressed=\"false\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 18a6 6 0 0 0 0-12v12z\" fill=\"currentColor\"/></svg>Black &amp; white</button>\n    <div class=\"rbtn night\"><span>Night mode</span><button class=\"toggle\" id=\"themeBtn\" role=\"switch\" aria-checked=\"false\" aria-label=\"Night mode\"><i id=\"themeIco\"></i></button></div>\n  </div>\n  <div class=\"health\" id=\"health\" aria-label=\"Data checks\"></div>\n</nav>\n<div class=\"maincol\">\n<div class=\"side-edge\" id=\"edge\" aria-hidden=\"true\"></div>\n<aside class=\"side\" id=\"side\" aria-label=\"Filters\">\n  <div class=\"side-in\">\n    <div class=\"side-h\">\n      <h2>Filters</h2>\n      <button class=\"ibtn\" id=\"pin\" aria-pressed=\"false\" title=\"Keep the filters open\" aria-label=\"Keep the filters open\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"22\"/><path d=\"M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z\"/></svg></button>\n      <button class=\"ibtn\" id=\"sideClose\" aria-label=\"Close filters\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button>\n    </div>\n    <p class=\"side-note\">Changes apply right away. The panel hides itself when you move away. Tap the pin to keep it open.</p>\n    <div class=\"side-scope\" id=\"sideScope\"></div>\n    <section id=\"fDates\">\n      <h4>Dates</h4>\n      <div class=\"presets\" id=\"presets\"></div>\n      <label class=\"monthsel\">Month<select id=\"month\"></select></label>\n      <div class=\"dates\">\n        <label>From<input type=\"date\" id=\"from\"></label>\n        <label>To<input type=\"date\" id=\"to\"></label>\n      </div>\n    </section>\n    <div id=\"fDyn\"></div>\n    <button class=\"ghostbtn\" id=\"clearAll\">Clear all filters</button>\n  </div>\n  <button class=\"side-handle\" id=\"handle\" aria-controls=\"side\" aria-expanded=\"false\"><span>Filters</span><b class=\"n\" id=\"handleN\" hidden>0</b></button>\n</aside>\n\n<main class=\"wrap\">\n  <div class=\"top\">\n    <div class=\"ttl\"><span class=\"bigchip\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/></svg></span>\n      <div><h1>Poultry plant overview</h1><p class=\"crumb\" id=\"crumb\"></p></div></div>\n    <span class=\"asof\"><span class=\"swatch-live\"></span><span id=\"asof\"></span></span>\n  </div>\n  <div class=\"chipbar\" id=\"chips\" aria-live=\"polite\"></div>\n  <div class=\"rstrip\" id=\"rstrip\" hidden></div>\n  <section id=\"panel\" role=\"tabpanel\"></section>\n</main>\n</div>\n</div>\n\n<aside class=\"drawer\" id=\"drawer\" role=\"dialog\" aria-modal=\"false\" aria-labelledby=\"drawerTitle\">\n  <div class=\"drawer-h\"><div style=\"flex:1\"><span class=\"qtag\" id=\"drawerTag\">Truck</span><h2 id=\"drawerTitle\"></h2></div><button class=\"ibtn\" id=\"drawerClose\" aria-label=\"Close\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div>\n  <div class=\"drawer-b\" id=\"drawerBody\"></div>\n</aside>\n\n<dialog id=\"big\" aria-labelledby=\"bigTitle\"><div class=\"dlg-in\" id=\"bigIn\"></div></dialog>\n<div id=\"tip\" role=\"tooltip\"></div>\n<div id=\"ring\"></div>\n<div id=\"bubble\" role=\"dialog\" aria-live=\"polite\" aria-labelledby=\"bubbleTitle\"></div></div>"
 
@@ -473,10 +474,10 @@ export function mountWaitingOverview(host, data, opts = {}) {
   def('docks', {
     tab: 'dock', span: 's5', q: 'Once a truck is at a dock, does any dock hold it too long?',
     sub: 'Average minutes a truck spends at each dock: getting ready, loading and inspection. The green band is the 45–85 minute target; red is over it.',
-    spec: { type: 'Column chart with a target band', why: 'Six docks compare side by side; the band shows which are inside the target at a glance.', x: 'Dock, <code>dock</code>', y: 'Average of <code>preload</code> + <code>load</code> + <code>inspect</code>, minutes', group: 'All trucks with a dock. Tap a column to filter the page to that dock; the other docks stay, greyed.', action: 'Look at the crew and equipment on the red docks; move the next pickups to the fastest dock.' },
+    spec: { type: 'Column chart with a target band', why: 'The docks compare side by side; the band shows which are inside the target at a glance.', x: 'Dock, <code>dock</code>', y: 'Average of <code>preload</code> + <code>load</code> + <code>inspect</code>, minutes', group: 'All trucks with a dock. Tap a column to filter the page to that dock; the other docks stay, greyed.', action: 'Look at the crew and equipment on the red docks; move the next pickups to the fastest dock.' },
     draw(W, big) {
       const rs = cur({ skip: 'dock' }).filter((r) => r.dock && r.preload != null && r.load != null && r.inspect != null)
-      const docks = ['1', '2', '3', '4', '5', '6'].map((d) => { const t = rs.filter((r) => String(r.dock) === d); return { d, n: t.length, v: avg(t.map((r) => r.preload + r.load + r.inspect)) } })
+      const docks = DOCKS.map((d) => { const t = rs.filter((r) => String(r.dock) === d); return { d, n: t.length, v: avg(t.map((r) => r.preload + r.load + r.inspect)) } })
       const H = big ? 420 : 260, f = { W, H, l: 60, r: 10, t: 30, b: 44 }
       const { top, step } = niceTop(Math.max(100, ...docks.map((d) => d.v || 0)), 4)
       f.y = (v) => f.t + (H - f.t - f.b) * (1 - v / top)
@@ -739,12 +740,12 @@ export function mountWaitingOverview(host, data, opts = {}) {
   def('rtdocks', {
     tab: 'rt', live: true, q: 'Is any dock free while a truck waits for one?',
     sub: 'Each bar is one dock now, showing how long the truck there has held it. A dock with no bar is free. A red “Free” means a truck is waiting while that dock stands empty.',
-    spec: { type: 'Horizontal bars, one per dock, over the 45–85 minute target band', why: 'Six docks fit in one glance; an empty row while a truck waits is the problem to spot.', x: 'Minutes since <code>dockAssignedAt</code>, up to now', y: 'Dock, <code>dock</code>, for trucks still on site (<code>done</code> = no)', group: 'Colour by time at the dock against the target band. Every truck on site counts: a dock is free or busy for everyone, so the carrier and customer filters don’t apply.', action: 'If a dock is free while a truck waits, Shipping assigns it now. A red bar is a dock running long: send help to that crew.' },
+    spec: { type: 'Horizontal bars, one per dock, over the 45–85 minute target band', why: 'Every dock fits in one glance; an empty row while a truck waits is the problem to spot.', x: 'Minutes since <code>dockAssignedAt</code>, up to now', y: 'Dock, <code>dock</code>, for trucks still on site (<code>done</code> = no)', group: 'Colour by time at the dock against the target band. Every truck on site counts: a dock is free or busy for everyone, so the carrier and customer filters don’t apply.', action: 'If a dock is free while a truck waits, Shipping assigns it now. A red bar is a dock running long: send help to that crew.' },
     draw(W, big) {
       const on = ROWS.filter((r) => !r.done)
       const waiting = on.filter((r) => r.pickup && !r.dock && r.stage === 'dock')
       const free = []
-      const items = ['1', '2', '3', '4', '5', '6'].map((d) => {
+      const items = DOCKS.map((d) => {
         const t = on.filter((r) => String(r.dock) === d).sort((a, b) => (a.dockAssignedAt || a.arrived) - (b.dockAssignedAt || b.arrived))[0]
         if (!t) { free.push(d); return { label: 'Dock ' + d, v: 0, txt: 'Free', bad: waiting.length > 0, mark: false, right: waiting.length ? `${waiting.length} truck${waiting.length > 1 ? 's' : ''} waiting` : '', badRight: waiting.length > 0, tip: [`Dock ${d}`, 'Free now', waiting.length ? `<span class='tb'>${waiting.length} truck${waiting.length > 1 ? 's' : ''} waiting for a dock</span>` : 'No truck is waiting for a dock'], hint: '' } }
         const m = (NOW - (t.dockAssignedAt || t.arrived)) / 60000, bad = m > DOCK_BAND[1]
@@ -857,7 +858,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
   
   // ================= Dock =================
   def('dockbusy', {
-    tab: 'dock', q: 'Are all six docks full when trucks are waiting?',
+    tab: 'dock', q: `Are all ${DOCKS.length} docks full when trucks are waiting?`,
     sub: 'Columns: docks in use at each hour, on average. Red dots: trucks waiting for a dock at that hour. A red dot over a short column means trucks waited while docks stood free.',
     spec: { type: 'Columns with dots on the same scale (both count trucks)', why: 'Docks in use and trucks waiting are both numbers of trucks, so one axis is honest; the gap between them tells capacity from scheduling.', x: 'Hour of the day', y: 'Average trucks: at a dock (<code>dockAssignedAt</code> to <code>loadFinishedAt</code> + <code>inspect</code>) and waiting (order ready, from <code>arrived</code> + <code>orderWait</code>, until <code>dockAssignedAt</code>)', group: 'Averaged over the days in the date filter. All sidebar filters apply. Tap an hour to list the trucks that waited.', action: 'Dots over full columns: we need more dock time then (crew or hours). Dots over short columns: assign docks faster; it is a Shipping step, not capacity.' },
     draw(W, big) {
@@ -874,17 +875,17 @@ export function mountWaitingOverview(host, data, opts = {}) {
           })
         })
         const b = n ? busy / n : 0, w = n ? wait / n : 0
-        items.push({ h, label: (h % 12 || 12) + (h < 12 ? 'a' : 'p'), v: b, w, cls: 'm-blue', bad: w >= 0.3 && b <= 4.5, txt: '', tip: [`${hourLabel(h)}–${hourLabel(h + 1)}`, `Docks in use: ${b.toFixed(1)} of 6 on average`, `${w >= 0.3 && b <= 4.5 ? "<span class='tb'>" : ''}Trucks waiting for a dock: ${w.toFixed(1)}${w >= 0.3 && b <= 4.5 ? '</span>' : ''}`], act: listAct('busy-' + h, `Waited for a dock at ${hourLabel(h)}`, 'Pickups waiting for a dock then', [...new Set(who)].sort((a, b2) => (b2.dockWait || 0) - (a.dockWait || 0)), (r) => `Waited ${dur(r.dockWait)} for a dock`), hint: 'Tap to list the trucks that waited' })
+        items.push({ h, label: (h % 12 || 12) + (h < 12 ? 'a' : 'p'), v: b, w, cls: 'm-blue', bad: w >= 0.3 && b <= DOCKS.length * 0.75, txt: '', tip: [`${hourLabel(h)}–${hourLabel(h + 1)}`, `Docks in use: ${b.toFixed(1)} of ${DOCKS.length} on average`, `${w >= 0.3 && b <= DOCKS.length * 0.75 ? "<span class='tb'>" : ''}Trucks waiting for a dock: ${w.toFixed(1)}${w >= 0.3 && b <= DOCKS.length * 0.75 ? '</span>' : ''}`], act: listAct('busy-' + h, `Waited for a dock at ${hourLabel(h)}`, 'Pickups waiting for a dock then', [...new Set(who)].sort((a, b2) => (b2.dockWait || 0) - (a.dockWait || 0)), (r) => `Waited ${dur(r.dockWait)} for a dock`), hint: 'Tap to list the trucks that waited' })
       }
       const extra = (f, band) => {
-        let s = `<line class="s-ink" stroke-width="1.5" stroke-dasharray="3 4" x1="${f.l}" x2="${f.W - f.r}" y1="${f.y(6)}" y2="${f.y(6)}" opacity=".7"/><text class="lab-m" x="${f.l + 6}" y="${f.y(6) - 6}">6 docks</text>`
+        let s = `<line class="s-ink" stroke-width="1.5" stroke-dasharray="3 4" x1="${f.l}" x2="${f.W - f.r}" y1="${f.y(DOCKS.length)}" y2="${f.y(DOCKS.length)}" opacity=".7"/><text class="lab-m" x="${f.l + 6}" y="${f.y(DOCKS.length) - 6}">${DOCKS.length} docks</text>`
         items.forEach((d, i) => { if (d.w > 0.05) s += `<circle class="m-bad ring g-pop" style="--d:${500 + i * 40}ms;pointer-events:none" cx="${f.l + band * i + band / 2}" cy="${f.y(d.w)}" r="${d.bad ? 6.5 : 5}"/>` })
         return s
       }
       const flagged = items.filter((d) => d.bad).sort((a, b) => b.w - a.w)
       return {
-        svg: colChart(W, big, { items, fmt: (v) => v, title: 'Trucks (average)', top: 7, step: 1, labels: false, extra, tickW: 34, aria: 'Docks in use and trucks waiting by hour' }),
-        legend: legend([['sq', 'm-blue', 'Docks in use'], ['dot', 'm-bad', 'Trucks waiting for a dock'], ['line', 's-ink dash', 'All 6 docks']]),
+        svg: colChart(W, big, { items, fmt: (v) => v, title: 'Trucks (average)', top: DOCKS.length + 1, step: 1, labels: false, extra, tickW: 34, aria: 'Docks in use and trucks waiting by hour' }),
+        legend: legend([['sq', 'm-blue', 'Docks in use'], ['dot', 'm-bad', 'Trucks waiting for a dock'], ['line', 's-ink dash', `All ${DOCKS.length} docks`]]),
         flag: flagged.length ? { bad: true, text: `Trucks waited with docks free at ${flagged.slice(0, 3).map((d) => hourLabel(d.h)).join(', ')}` } : { bad: false, text: 'Trucks only waited when the docks were full' },
         table: { head: ['Hour', 'Docks in use', 'Trucks waiting'], rows: items.map((d) => [hourLabel(d.h), d.v.toFixed(1), d.w.toFixed(1)]) },
       }
@@ -898,7 +899,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
     draw(W, big) {
       const rs = cur({ skip: 'dock' }).filter((r) => r.dock && r.preload != null && r.load != null && r.inspect != null)
       const parts = [['preload', 'Getting ready'], ['load', 'Loading'], ['inspect', 'Inspection']], ops = [0.35, 0.65, 1]
-      const items = ['1', '2', '3', '4', '5', '6'].map((d) => {
+      const items = DOCKS.map((d) => {
         const t = rs.filter((r) => String(r.dock) === d)
         const segs = parts.map(([k], j) => ({ v: avg(t.map((r) => r[k])) || 0, cls: 'm-blue', style: `fill-opacity:${ops[j]}` }))
         const tot = sum(segs, 'v')
@@ -917,10 +918,10 @@ export function mountWaitingOverview(host, data, opts = {}) {
   def('dockcharge', {
     tab: 'dock', q: 'Which dock’s pickups run up the most waiting charges?',
     sub: 'Waiting charges of the pickups loaded at each dock. Red is a dock costing more than $15 for every pickup (to confirm).',
-    spec: { type: 'Column chart', why: 'Six docks, one number each: columns are the plainest comparison.', x: 'Dock, <code>dock</code>', y: 'Sum of <code>detH</code> × $75', group: 'Pickups only. Colour by charge per pickup against $15. All sidebar filters apply. Tap a column to filter the page to that dock; the other docks stay, greyed.', action: 'Look at the red dock’s crew, equipment and the customers booked there; move urgent pickups to the cheapest dock.' },
+    spec: { type: 'Column chart', why: 'One number per dock: columns are the plainest comparison.', x: 'Dock, <code>dock</code>', y: 'Sum of <code>detH</code> × $75', group: 'Pickups only. Colour by charge per pickup against $15. All sidebar filters apply. Tap a column to filter the page to that dock; the other docks stay, greyed.', action: 'Look at the red dock’s crew, equipment and the customers booked there; move urgent pickups to the cheapest dock.' },
     draw(W, big) {
       const rs = cur({ skip: 'dock' }).filter((r) => r.pickup && r.dock)
-      const items = ['1', '2', '3', '4', '5', '6'].map((d) => {
+      const items = DOCKS.map((d) => {
         const t = rs.filter((r) => String(r.dock) === d), v = sum(t, 'cost'), per = t.length ? v / t.length : 0, bad = per > PER_PICKUP_TARGET
         return { label: 'Dock ' + d, label2: `${money(per)} a pickup`, v, cls: bad ? 'm-bad' : 'm-blue', bad, txt: money(v), tip: [`Dock ${d}`, `${t.length} pickups`, `Charges: ${money(v)}`, `${bad ? "<span class='tb'>" : ''}${money(per)} a pickup${bad ? '</span>' : ''}`], act: 'dock:' + d, hint: S.docks.has(d) ? 'Tap to remove this filter' : 'Tap to look at this dock only', dim: isDim('dock', d) }
       })
@@ -1018,7 +1019,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
         })
       }
       const cols = [['By hour of arrival', group('h', (r) => r.hr, hourLabel, Array.from({ length: 17 }, (_, i) => i + 4))], ['By weekday', group('d', (r) => r.dow, (d) => DOW_NAMES[d], [1, 2, 3, 4, 5, 6, 0])]]
-      if (!['gate', 'orderWait'].includes(st.key)) cols.push(['By dock', group('k', (r) => r.dock, (d) => 'Dock ' + d, ['1', '2', '3', '4', '5', '6'])])
+      if (!['gate', 'orderWait'].includes(st.key)) cols.push(['By dock', group('k', (r) => r.dock, (d) => 'Dock ' + d, DOCKS)])
       const cw = W >= 840 ? Math.floor((W - 28 * (cols.length - 1)) / cols.length) : W
       const html = `<div class="where">${cols.map(([t, items]) => `<div><h4>${t}</h4>${items.length ? barList(cw, big, { items, fmt: (v) => Math.round(v) + 'm', left: 92, right: 84, rh: 30, minTop: st.max * 1.5, target: { v: st.max, label: 'Target' }, aria: `${st.label} ${t.toLowerCase()}` }) : '<p class="sub">Not enough trucks.</p>'}</div>`).join('')}</div>`
       const all = cols.flatMap(([t, items]) => items.map((d) => ({ ...d, g: t }))), worst = all.slice().sort((a, b) => b.v - a.v)[0]
@@ -2050,7 +2051,7 @@ export function mountWaitingOverview(host, data, opts = {}) {
     const inR = ROWS.filter((r) => r.day >= S.from && r.day <= S.to), charged = inR.filter((r) => r.cost > 0)
     const VALS = {
       arrival: [['Early', 'On time', 'Late', 'No appointment'], inR],
-      dock: [['1', '2', '3', '4', '5', '6'], inR],
+      dock: [DOCKS, inR],
       dow: [['1', '2', '3', '4', '5', '6', '0'], inR],
       carrier: [CARRIERS, inR],
       customer: [CUSTOMERS, inR],

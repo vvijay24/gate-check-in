@@ -123,7 +123,7 @@ export function addBusyDocks(entries, now = Date.now()) {
   const waiting = [
     truck(45, 'Syfan', 'US Foods', { appointmentTime: booked(30), orderReadyAt: now - 25 * MIN }),
     truck(35, 'KLLM', 'Green Valley', { appointmentTime: booked(15), orderReadyAt: now - 18 * MIN }),
-    truck(20, 'Penske', 'Gold Creek', { orderReadyAt: now - 6 * MIN }),
+    truck(20, 'Penske', 'Gold Creek', { appointmentTime: booked(20), orderReadyAt: now - 6 * MIN }),
   ]
   return addSampleLoadSheets([...docked, ...waiting])
 }
@@ -204,23 +204,25 @@ export function makeSampleEntries(now = Date.now()) {
       // stage times vary with the visit number instead of new random draws, so the rest of the sample
       // stays the same.
       e.checkInStartedAt = e.createdAt - (3 + ((n * 7) % 5) + (n % 9 === 0 ? 4 : 0)) * MIN
-      // Every visit is loaded for an order; only pickups (a driver waiting) have an appointment.
+      // Every visit is loaded for an order and booked.
       e.pickupNumber = `SO-${50000 + n}`
       e.customerPickupFor = pick(CUSTOMERS)
-      if (!drop) {
-        const offset = bookingOffset(random)
+      // Every visit is booked (no walk-ins): pickups and drop trailers alike. A pickup books around when it
+      // meant to come (it may then run early or late); a drop books the quarter hour nearest its arrival.
+      {
+        const offset = drop ? 0 : bookingOffset(random)
         const want = Math.round((minute + offset) / 15) * 15
         // The quarter hour it would have booked, or the nearest one in an hour with room, inside booking
-        // hours. When none is free nearby, the truck came without a booking. No random draws, so the rest
-        // of the sample stays the same.
-        const appt = [0, -15, 15, -30, 30, -45, 45]
-          .map((d) => want + d)
-          .find((m) => m >= FIRST_HOUR * 60 && m < (LAST_HOUR + 1) * 60 && (booked.get(`${e.dateIn} ${Math.floor(m / 60)}`) ?? 0) < PER_HOUR)
-        if (appt != null) {
-          const key = `${e.dateIn} ${Math.floor(appt / 60)}`
-          booked.set(key, (booked.get(key) ?? 0) + 1)
-          e.appointmentTime = `${pad(Math.floor(appt / 60))}:${pad(appt % 60)}`
-        }
+        // hours, however far that is: the per-hour limit always holds. No random draws, so the rest of the
+        // sample stays the same.
+        const steps = [0]
+        for (let d = 15; d <= 24 * 60; d += 15) steps.push(-d, d)
+        const open = (m) => m >= FIRST_HOUR * 60 && m < (LAST_HOUR + 1) * 60 && (booked.get(`${e.dateIn} ${Math.floor(m / 60)}`) ?? 0) < PER_HOUR
+        // A day with every slot taken (it doesn't happen in the sample) books the nearest quarter hour anyway.
+        const appt = steps.map((d) => want + d).find(open) ?? Math.min(Math.max(want, FIRST_HOUR * 60), LAST_HOUR * 60 + 45)
+        const key = `${e.dateIn} ${Math.floor(appt / 60)}`
+        booked.set(key, (booked.get(key) ?? 0) + 1)
+        e.appointmentTime = `${pad(Math.floor(appt / 60))}:${pad(appt % 60)}`
       }
 
       let depart
@@ -322,6 +324,8 @@ export function makeSampleEntries(now = Date.now()) {
         if (firstInspectAt <= now) {
           const failed = LOAD_CHECKS.find((c) => c.name === loadFail)
           const at = failedNow ? firstInspectAt : inspectedAt
+          // A seal goes on only when the load passes (the draw stays, so the rest of the sample doesn't shift).
+          const seal = String(700000 + Math.floor(random() * 99999))
           e.loadingInspection = {
             ...Object.fromEntries(CHECK_NAMES.map((name) => [name, 'Yes'])),
             ...(failedNow && { [loadFail]: 'No' }),
@@ -336,7 +340,7 @@ export function makeSampleEntries(now = Date.now()) {
             palletsLoaded: String(18 + Math.floor(random() * 8)),
             technician,
             inspector: guardAt(at),
-            sealApplied: String(700000 + Math.floor(random() * 99999)),
+            sealApplied: failedNow ? '' : seal,
           }
         }
         if (inspectedAt <= now) {
@@ -387,7 +391,7 @@ export function makeSampleEntries(now = Date.now()) {
     const e = entries.filter((x) => !x.timeOut && x.loadingInspection && !x.release).at(-1)
     if (e) {
       const failed = LOAD_CHECKS.find((c) => c.name === 'loadSecured')
-      Object.assign(e.loadingInspection, { [failed.name]: 'No', result: 'Fail', issues: [`${failed.label}: No`], correctiveAction: '' })
+      Object.assign(e.loadingInspection, { [failed.name]: 'No', result: 'Fail', issues: [`${failed.label}: No`], correctiveAction: '', sealApplied: '' })
     }
   }
   // No two loaded trailers waiting in the yard share a parking spot.
@@ -410,6 +414,134 @@ export function makeSampleEntries(now = Date.now()) {
   }
   // A load sheet on every visit (SAMPLE), and a delay reason on past pickups over 2 hours.
   addSampleLoadSheets(entries)
+  // SAMPLE: today's problems for Shipping's Alerts panel, so each kind shows up.
+  const here = entries.filter((e) => !e.timeOut && e.dateIn === dayKey(new Date(now)))
+  // MISSING SEAL/DOC: one trailer that passed inspection, waiting for release, has no seal number yet. If
+  // none is waiting, a loaded trailer at its dock that wasn't inspected yet passes its inspection now,
+  // with the seal left blank.
+  let unsealed = here.find((e) => e.loadingInspection?.result === 'Pass' && !e.release)
+  if (!unsealed) {
+    unsealed = here.find((e) => e.dockDoor && e.loadFinishedAt && !e.loadingInspection && !e.release && e.loadFinishedAt + 12 * MIN <= now)
+    if (unsealed) {
+      const at = unsealed.loadFinishedAt + 12 * MIN
+      unsealed.loadingInspection = {
+        ...Object.fromEntries(CHECK_NAMES.map((name) => [name, 'Yes'])),
+        precoolTemp: unsealed.trailerCheck?.precoolTemp ?? '',
+        reeferRunning: 'Yes',
+        trailerCheckedAt: unsealed.trailerCheck?.savedAt,
+        result: 'Pass',
+        issues: [],
+        correctiveAction: '',
+        inspectedAt: at,
+        savedAt: at,
+        palletsLoaded: String(unsealed.loadSheet?.pallets ?? 22),
+        technician: unsealed.trailerCheck?.technician ?? TECHNICIANS[0],
+        inspector: new Date(at).getHours() >= 14 ? 'R. Singh' : 'M. Alvarez',
+      }
+    }
+  }
+  // Else a pickup released but still at its dock (it holds the dock until it checks out) goes back to
+  // waiting for its release.
+  if (!unsealed) {
+    unsealed = here.find((e) => e.loadingInspection?.result === 'Pass' && e.release && !e.release.toYard && e.dockDoor)
+    if (unsealed) delete unsealed.release
+  }
+  if (unsealed) unsealed.loadingInspection.sealApplied = ''
+  // TEMP: another loaded trailer still at its dock (fresh if there is one) read warm (above 40 °F).
+  const warm = here
+    .filter((e) => e !== unsealed && e.loadFinishedAt && !e.release && e.loadSheet)
+    .sort((a, b) => (b.loadSheet.kind === 'Fresh') - (a.loadSheet.kind === 'Fresh') || b.loadFinishedAt - a.loadFinishedAt)[0]
+  if (warm) warm.loadSheet.boxTemp = 42.4
+  // DETENTION: the pickup that has been here longest arrived on its booked time (so the carrier can charge)
+  // and, if it hasn't been here 2 h 25 m, arrived that much earlier and waited longer for its order. Only
+  // its check-in moves; its order, dock and loading times stay as they were.
+  const longest = here
+    .filter((e) => e !== unsealed && e !== warm && !(e.visitPurpose ?? []).includes('Drop Trailer') && e.timeIn)
+    .sort((a, b) => arrivalMs(a) - arrivalMs(b))[0]
+  if (longest) {
+    const shift = Math.max(0, 145 * MIN - (now - arrivalMs(longest)))
+    const arrive = arrivalMs(longest) - shift
+    if (dayKey(new Date(arrive)) === longest.dateIn) {
+      longest.timeIn = hhmm(new Date(arrive))
+      longest.createdAt -= shift
+      longest.checkInStartedAt -= shift
+      // Booked on the nearest quarter hour, so it arrived on time.
+      const q = new Date(Math.round(arrive / (15 * MIN)) * 15 * MIN)
+      longest.appointmentTime = `${pad(q.getHours())}:${pad(q.getMinutes())}`
+    }
+  }
+  // DROP DUE: empty drop trailers waiting for a dock get a booked pickup time soon (until bookings carry it).
+  here
+    .filter((e) => (e.visitPurpose ?? []).includes('Drop Trailer') && !e.dockDoor && !e.release)
+    .slice(0, 2)
+    .forEach((e, i) => {
+      e.dropPickupAt = Math.ceil((now + (i ? 80 : 50) * MIN) / (15 * MIN)) * 15 * MIN
+    })
+  // SHIPPED OVER: one pickup that left today arrived on its booked time and stayed 2 h 25 m, so Today's
+  // loads shows a shipped load that ran past its free time. Only its check-in moves, as above.
+  const shippedOver = entries
+    .filter((e) => e.timeOut && e.dateIn === dayKey(new Date(now)) && !(e.visitPurpose ?? []).includes('Drop Trailer') && e.timeIn && e.appointmentTime)
+    .sort((a, b) => departureMs(b) - arrivalMs(b) - (departureMs(a) - arrivalMs(a)))[0]
+  if (shippedOver) {
+    const shift = Math.max(0, 145 * MIN - (departureMs(shippedOver) - arrivalMs(shippedOver)))
+    const arrive = arrivalMs(shippedOver) - shift
+    if (dayKey(new Date(arrive)) === shippedOver.dateIn) {
+      shippedOver.timeIn = hhmm(new Date(arrive))
+      shippedOver.createdAt -= shift
+      shippedOver.checkInStartedAt -= shift
+      const q = new Date(Math.round(arrive / (15 * MIN)) * 15 * MIN)
+      shippedOver.appointmentTime = `${pad(q.getHours())}:${pad(q.getMinutes())}`
+    }
+  }
+  // NO WALK-INS: every visit is booked when it is made (above). Any sample truck still without a booking is
+  // booked on the quarter hour nearest its arrival.
+  for (const e of entries) {
+    if (e.appointmentTime || !e.timeIn) continue
+    const q = new Date(Math.round(arrivalMs(e) / (15 * MIN)) * 15 * MIN)
+    if (dayKey(q) === e.dateIn) e.appointmentTime = `${pad(q.getHours())}:${pad(q.getMinutes())}`
+  }
+  // BOOKING LIMIT: the steps above move a few check-ins and their bookings, which can put an hour over
+  // PER_HOUR. The extra bookings in such an hour move to the nearest quarter hour with room (the trucks
+  // those steps set up keep theirs).
+  // Today's schedule also books one truck that is late (about 40 minutes ago) and one no-show (about 2 1/2
+  // hours ago, schedule.js). The hours they fall in keep one slot free for them.
+  {
+    const today = dayKey(new Date(now))
+    const hourAgo = (m) => `${today} ${pad(new Date(now - m * MIN).getHours())}`
+    const reserved = new Set([hourAgo(40), hourAgo(150)])
+    const capOf = (k) => (reserved.has(k) ? PER_HOUR - 1 : PER_HOUR)
+    const keep = new Set([longest, shippedOver].filter(Boolean))
+    const hourKey = (e) => `${e.dateIn} ${e.appointmentTime.slice(0, 2)}`
+    const count = new Map()
+    for (const e of entries) if (e.appointmentTime) count.set(hourKey(e), (count.get(hourKey(e)) ?? 0) + 1)
+    const toMin = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
+    const over = entries
+      .filter((e) => e.appointmentTime && count.get(hourKey(e)) > capOf(hourKey(e)) && !keep.has(e))
+      .sort((a, b) => Number(!!b.timeOut) - Number(!!a.timeOut))
+    for (const e of over) {
+      if (count.get(hourKey(e)) <= capOf(hourKey(e))) continue
+      const from = toMin(e.appointmentTime)
+      let to = null
+      for (let d = 15; d <= 24 * 60 && to == null; d += 15) {
+        for (const m of [from - d, from + d]) {
+          if (m >= FIRST_HOUR * 60 && m < (LAST_HOUR + 1) * 60 && (count.get(`${e.dateIn} ${pad(Math.floor(m / 60))}`) ?? 0) < capOf(`${e.dateIn} ${pad(Math.floor(m / 60))}`)) {
+            to = m
+            break
+          }
+        }
+      }
+      if (to == null) continue
+      count.set(hourKey(e), count.get(hourKey(e)) - 1)
+      e.appointmentTime = `${pad(Math.floor(to / 60))}:${pad(to % 60)}`
+      count.set(hourKey(e), (count.get(hourKey(e)) ?? 0) + 1)
+    }
+  }
+  // BOL: Shipping ticked "BOL printed and signed" on every load that was released or has left, a few
+  // minutes before the release, so their release checklist is complete.
+  for (const e of entries) {
+    if (e.bol || !(e.release?.releasedAt || e.timeOut)) continue
+    e.bol = { signed: true, by: 'Shipping', at: (e.release?.releasedAt ?? departureMs(e)) - 4 * MIN }
+  }
   // A pickup over 2 hours held up by a breakdown or a missing driver gets that reason; the rest get the
   // reason suggested from the step that ran over most.
   for (const [e, id] of causeOf) {
