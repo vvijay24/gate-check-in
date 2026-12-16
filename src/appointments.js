@@ -9,7 +9,7 @@ import { dayKey, shiftDate } from './time'
 import { CARRIERS, CUSTOMERS } from './sampleData'
 
 export const APPT_KEY = 'shipping-appointments'
-// 3 trucks an hour, so the 6 docks don't back up (to confirm with the plant).
+// 3 trucks an hour, so the docks don't back up (to confirm with the plant).
 export const PER_HOUR = 3
 // Open Monday to Saturday, 5 AM to 10 PM: the last hour that takes bookings starts at 9 PM.
 export const FIRST_HOUR = 5
@@ -51,7 +51,7 @@ export function toBooking(a, entries = []) {
     orderNo: a.orderNo,
     carrier: a.carrier,
     customer: a.customer,
-    type: 'Pickup',
+    type: a.type === 'Drop Trailer' ? 'Drop Trailer' : 'Pickup',
     kind: a.kind,
     pallets: a.pallets,
     staged: !!entry?.orderReadyAt,

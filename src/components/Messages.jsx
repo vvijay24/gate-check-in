@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import * as ui from '../ui'
 import { Icon } from '../icons'
 
@@ -26,11 +26,18 @@ const STARTER_MESSAGES = [
   },
 ]
 
-// `raised` lifts the chat above the Gate form's sticky Check In / Check Out bar.
-export default function Messages({ raised }) {
+// `raised` lifts the chat above the Gate form's sticky Check In / Check Out bar. `launcher`: show the round
+// button while closed; off on Shipping, where a Chat button in the page header opens it (an 'open-messages'
+// window event) so nothing floats over the rows.
+export default function Messages({ raised, launcher = true }) {
   const [messages, setMessages] = useState(STARTER_MESSAGES)
   const [draft, setDraft] = useState('')
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const show = () => setOpen(true)
+    window.addEventListener('open-messages', show)
+    return () => window.removeEventListener('open-messages', show)
+  }, [])
 
   const handleSubmit = (event) => {
     event.preventDefault()
@@ -135,6 +142,7 @@ export default function Messages({ raised }) {
           </form>
         </div>
       ) : (
+        launcher && (
         <button
           type="button"
           aria-expanded="false"
@@ -145,6 +153,7 @@ export default function Messages({ raised }) {
           <Icon name="messages" />
           <span className="sr-only">Shipping chat (demo)</span>
         </button>
+        )
       )}
     </section>
   )

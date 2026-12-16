@@ -32,6 +32,8 @@ const DOCK_REASON_WORDS = {
   inspection: 'loads failed their inspection',
   precool: "trailers were not pre-cooled (the carrier's side)",
   trailer: "trailers failed their check (the carrier's side)",
+  equipment: 'dock equipment was down',
+  driverwait: "drivers were not at their trucks (the carrier's side)",
 }
 
 // ---- Small wording helpers -------------------------------------------------------------------------
@@ -232,8 +234,8 @@ export function todayBrief(entries, now, role, schedule = makeSampleSchedule(ent
         f.pastFree.length && `Ask the dock to load ${the(f.pastFree.length, 'truck')} past ${DETENTION.freeMin / 60} hours first.`,
       ]).slice(0, 3),
       nums: [
-        // Today's total from daySummary(): trucks today = left + on site + still to come.
-        { label: 'Trucks today', value: String(day.trucks), note: `${day.left} left, ${day.toCome} to come` },
+        // Today's total from daySummary(): trucks today = left + on site + still to come, all three in the note.
+        { label: 'Trucks today', value: String(day.trucks), note: `${day.left} left · ${day.onSite} on site · ${day.toCome} to come` },
         { label: 'On site', value: String(all), note: y ? `${y} in the yard` : undefined },
         { label: 'Waiting for order', value: w ? String(w) : 'None', tone: w ? 'warn' : undefined, note: w ? 'order not ready' : undefined },
         { label: 'Past booked time', value: f.notHere.length ? String(f.notHere.length) : 'None', tone: f.notHere.length ? 'bad' : undefined, note: f.notHere.length ? (f.noShows.length ? `not here, ${f.noShows.length} no-show` : 'not here yet') : undefined },
@@ -373,7 +375,8 @@ function HourBars({ hours }) {
 // The bar. `schedule` is today's booking list (App's); without it the sample schedule is built here.
 // `needs`: Shipping's own count of things that need action (Now → Action required), so the button and
 // the Now page say the same number; the brief then lists the first steps.
-export default function TodayBrief({ role, entries, schedule, needs }) {
+// `compact`: start folded to one line (Shipping's Live board).
+export default function TodayBrief({ role, entries, schedule, needs, compact = false }) {
   const [now, setNow] = useState(Date.now)
   const [open, setOpen] = useState(false)
   const panelId = useId()
@@ -388,6 +391,33 @@ export default function TodayBrief({ role, entries, schedule, needs }) {
   // A long row of numbers (Shipping's, with today's load) stays under the sentences on wide screens too,
   // so the sentences keep their width; a short row sits beside them.
   const long = brief.nums.length > 5
+
+  // Folded (Shipping's Live board): one line with the four numbers a clerk acts on; "Show all" opens the
+  // full brief.
+  if (compact && !open) {
+    const keep = ['On site', 'Waiting for order', 'Past booked time', 'Past 2 hours']
+    return (
+      <section aria-label="Today in brief" className="no-print flex flex-wrap items-center gap-x-5 gap-y-2 rounded-2xl border border-hair border-l-4 border-l-yard-load bg-panel px-4 py-2.5 shadow-card">
+        <p className="font-display text-[15px] font-bold whitespace-nowrap">
+          Today in brief <span className="font-body text-[12px] font-normal text-muted">as of {clockTime(now)}</span>
+        </p>
+        <dl className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+          {brief.nums
+            .filter((x) => keep.includes(x.label))
+            .map((x) => (
+              <div key={x.label} className="flex items-baseline gap-1.5">
+                <dt className="text-[13px] font-semibold text-muted">{x.label}</dt>
+                <dd className={'text-[17px] font-bold tabular-nums ' + (TONE[x.tone] ?? 'text-ink')}>{x.value}</dd>
+              </div>
+            ))}
+        </dl>
+        <button type="button" aria-expanded={false} onClick={() => setOpen(true)} className={ui.btnGhost + ' ml-auto text-[14px]'}>
+          Show all
+          <Icon name="chevron" size={16} className="rotate-90" />
+        </button>
+      </section>
+    )
+  }
 
   return (
     <section aria-label="Today in brief" className="no-print overflow-hidden rounded-2xl border border-hair border-l-4 border-l-yard-load bg-panel shadow-card">

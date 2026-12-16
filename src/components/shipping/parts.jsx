@@ -42,13 +42,26 @@ export function PageTitle({ title, line, now, children }) {
   )
 }
 
+// The top of every Shipping section (desk mode, from the Shipping mockup): "Shipping / Live board" above a
+// big title that says the situation ("17 things need action") and an optional line under it. The clock,
+// sync badge and section tabs are in the navy strip above (ShipStrip).
+export function ShipHeader({ crumb, title, line }) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[13px] text-muted">{crumb}</p>
+      <h2 className="font-display text-[30px] leading-tight font-bold">{title}</h2>
+      {line && <p className="mt-1 max-w-[820px] text-[15px] text-muted">{line}</p>}
+    </div>
+  )
+}
+
 // "Show as table" under a chart: the same numbers as a plain table. `head`: column names (an object
 // { label, right } for a number column); `rows`: arrays of cells.
 export function ShowTable({ head, rows, className = '' }) {
   return (
     <details className={'text-[14px] ' + className}>
       <summary className="flex min-h-11 w-fit cursor-pointer items-center font-semibold text-signal">Show as table</summary>
-      <div className="overflow-x-auto rounded-xl border border-hair">
+      <div className="relative overflow-x-auto rounded-xl border border-hair">
         <table className={ui.table}>
           <thead>
             <tr>
@@ -131,7 +144,7 @@ export const Empty = ({ children }) => (
 // A table inside a card that scrolls sideways on small screens instead of squeezing.
 export function Table({ head, minWidth = 640, children }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="w-full border-collapse text-left text-[14px]" style={{ minWidth }}>
         <thead className="bg-field text-[13px] font-semibold text-muted">
           <tr>
@@ -262,7 +275,7 @@ export function Keys({ items }) {
 // Detention). `tabs`: [{ id, label, icon, badge, warn }].
 export function SubTabs({ label, tabs, value, onChange }) {
   return (
-    <div role="tablist" aria-label={label} className="no-print flex gap-1 overflow-x-auto rounded-2xl border border-hair bg-panel p-1.5 shadow-card">
+    <div role="tablist" aria-label={label} className="no-print no-scrollbar flex gap-1 overflow-x-auto rounded-2xl border border-hair bg-panel p-1.5 shadow-card">
       {tabs.map((t) => {
         const on = value === t.id
         return (

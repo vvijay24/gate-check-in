@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import CheckInForm from './components/CheckInForm'
 import CheckOutPage from './components/CheckOutPage'
 import GuardOnDuty, { GuardStart, recentGuards } from './components/GuardOnDuty'
-import { clock12, dayKey } from './time'
+import { clock12, dayKey, departureMs } from './time'
 import EntryLog from './components/EntryLog'
 import ShippingPage from './components/ShippingPage'
 import { phaseOf } from './components/Dashboard'
@@ -22,9 +22,12 @@ import { reasonById } from './delayReasons'
 import { GATE } from './formConfig'
 import { awaitingRelease, checkOutBlock, isReleased } from './handoff'
 import { Icon } from './icons'
+import { useGateBeat } from './gateHeartbeat'
 import * as ui from './ui'
 
 const STORAGE_KEY = 'guard-load-log'
+// Today's bookings Shipping cancelled or moved (Coming up today).
+const CANCELLED_KEY = 'booking-cancelled'
 const EVENTS_KEY = 'gate-events'
 // The guard on duty, set at the start of each day on the Gate and kept on this device: { name, day }.
 const GUARD_KEY = 'guard-on-duty'
@@ -102,12 +105,48 @@ export default function App() {
     }, 15000)
     return () => clearInterval(t)
   }, [])
+  // The Gate's heartbeat for Shipping's sync badge. One device for now, so it beats while the app is open
+  // on any tab (it stands in for the guard tablet feed; see gateHeartbeat.js).
+  useGateBeat()
+
+  // SAMPLE: Shipping ticked "BOL printed and signed" on every sample load that was released or has left,
+  // including sample trucks released or checked out after the sample was loaded, and a sample already saved
+  // on this device. Real loads are never ticked for Shipping: a missing tick on one is a real miss.
+  useEffect(() => {
+    const due = (e) => e.sample && !e.bol?.signed && (e.release?.releasedAt || e.timeOut)
+    if (!entries.some(due)) return
+    setEntries((list) =>
+      list.map((e) => {
+        if (!due(e)) return e
+        const at = e.release?.releasedAt ?? departureMs(e)
+        return { ...e, bol: { signed: true, by: 'Shipping', at: (Number.isFinite(at) ? at : Date.now()) - 4 * 60000 } }
+      }),
+    )
+  }, [entries])
 
   // Today's bookings (SAMPLE, schedule.js), built once per day and per number of entries so the Gate and
   // Shipping see the same list; a new check-in (one more entry) moves its booking to arrived.
   const today = dayKey(new Date(now))
+  // Bookings Shipping cancelled (or moved with Reschedule), kept on this device:
+  // { [booking id]: { orderNo, day, reason, note, at } }. They drop out of today's list for the Gate and
+  // Shipping alike.
+  const [cancelledBookings, setCancelledBookings] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(CANCELLED_KEY)) ?? {}
+    } catch {
+      return {}
+    }
+  })
+  useEffect(() => {
+    try {
+      localStorage.setItem(CANCELLED_KEY, JSON.stringify(cancelledBookings))
+    } catch {
+      // Kept in memory for this session.
+    }
+  }, [cancelledBookings])
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const schedule = useMemo(() => makeSampleSchedule(entries, Date.now()), [today, entries.length])
+  const madeSchedule = useMemo(() => makeSampleSchedule(entries, Date.now()), [today, entries.length])
+  const schedule = useMemo(() => madeSchedule.filter((a) => !cancelledBookings[a.id]), [madeSchedule, cancelledBookings])
 
   // The header's height as --header-h, so things pinned below it (the Overview sidebar) start exactly
   // where it ends, even when its contents wrap.
@@ -131,6 +170,21 @@ export default function App() {
       setStorageError(true)
     }
   }, [entries])
+  // A Gate open in another browser tab saves its check-ins and check-outs here too: take them in, so
+  // Shipping's Gate activity (and the rest) update without a refresh. The browser only tells other tabs,
+  // and only when the saved text changed, so this never loops.
+  useEffect(() => {
+    const onStorage = (ev) => {
+      if (ev.key !== STORAGE_KEY || ev.newValue == null) return
+      try {
+        setEntries(JSON.parse(ev.newValue))
+      } catch {
+        // A half-written value: the next save brings it in.
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
 
   // Pickups booked ahead in Shipping → Appointments (appointments.js), kept in this browser.
   const [appointments, setAppointments] = useState(loadAppointments)
@@ -167,21 +221,49 @@ export default function App() {
       appointments.filter((x) => x.id !== a.id),
       `Booking for ${a.orderNo} on ${dayLabel(a.day)} cancelled`,
     )
+  // Shipping → Coming up today: cancel one of today's bookings with a reason. A booking made in Book
+  // appointment leaves the appointments; one from the day's schedule is marked cancelled. One Undo puts it
+  // back either way. `moved` (Reschedule) books the new time in the same step.
+  const cancelBooking = (b, reason, note, moved) => {
+    const day = dayKey(new Date(b.ms))
+    const beforeAppts = appointments
+    const beforeCancelled = cancelledBookings
+    const own = b.appointment ? appointments.find((x) => x.day === day && x.orderNo === b.orderNo) : null
+    let next = own ? appointments.filter((x) => x !== own) : appointments
+    if (moved) next = [...next, { ...moved, id: `appt-${Date.now().toString(36)}`, bookedAt: Date.now() }]
+    setAppointments(next)
+    if (!own) setCancelledBookings((m) => ({ ...m, [b.id]: { orderNo: b.orderNo, day, reason, note: note || '', at: Date.now(), by: 'Shipping' } }))
+    setNotice({
+      text: moved ? `${b.orderNo} moved to ${dayLabel(moved.day)}, ${clock12(moved.time)}` : `Booking for ${b.orderNo} cancelled: ${reason}`,
+      undo: () => {
+        setAppointments(beforeAppts)
+        setCancelledBookings(beforeCancelled)
+        setNotice('Undone')
+      },
+    })
+  }
+  const handleCancelBooking = (b, reason, note) => cancelBooking(b, reason, note)
+  const handleReschedule = (b, a) => cancelBooking(b, 'Rescheduled', `Moved to ${dayLabel(a.day)}, ${clock12(a.time)}`, a)
 
   // A notice is a string, or { text, undo } for a one-tap action that can be taken back. With Undo it
   // stays 8 seconds, otherwise 3.
+  // `note` is a second, smaller line and `link` ({ href, label, icon }) a button that opens another app
+  // (Text driver). A notice with a link stays 20 seconds, so there is time to use it.
   const noticeText = typeof notice === 'string' ? notice : notice?.text
   const noticeUndo = typeof notice === 'object' ? notice?.undo : null
+  const noticeNote = typeof notice === 'object' ? notice?.note : null
+  const noticeLink = typeof notice === 'object' ? notice?.link : null
   useEffect(() => {
     if (!notice) return
-    const t = setTimeout(() => setNotice(''), noticeUndo ? 8000 : 3000)
+    const t = setTimeout(() => setNotice(''), noticeLink ? 20000 : noticeUndo ? 8000 : 3000)
     return () => clearTimeout(t)
-  }, [notice, noticeUndo])
+  }, [notice, noticeUndo, noticeLink])
   // Applies `change` to one entry and shows `text` with an Undo that puts the entry back exactly as it was.
-  const changeWithUndo = (id, change, text) => {
+  const changeWithUndo = (id, change, text, extra) => {
     const before = entries.find((e) => e.id === id)
     setEntries((list) => list.map((e) => (e.id === id ? change(e) : e)))
     setNotice({
+      ...extra,
       text,
       undo: before
         ? () => {
@@ -242,11 +324,11 @@ export default function App() {
   }
   const handleEdit = (entry) => openGate('in', entry)
   // "Open in Insights" from Shipping: Insights reads its section from the address when it opens.
-  // Overview → "Replay on the yard map": Shipping's Yard map, replaying that day.
+  // Records → "Replay this day": the Overview's Yard map, replaying that day.
   const [replayRequest, setReplayRequest] = useState(null)
   const openReplay = (day) => {
     setReplayRequest({ day, key: Date.now() })
-    setTab('shipping')
+    setTab('analytics')
     window.scrollTo({ top: 0 })
   }
   const openInsights = (section) => {
@@ -284,11 +366,48 @@ export default function App() {
 
   const handleAssignDock = (id, dockDoor) => {
     const entry = entries.find((e) => e.id === id)
-    changeWithUndo(id, (e) => ({ ...e, dockDoor, dockAssignedAt: Date.now() }), `Trailer ${entry?.trailerNumber ?? ''} assigned to Dock ${dockDoor}`)
+    // Tell the driver: a text with the dock, ready to send from the device's messaging app.
+    const phone = (entry?.driverPhone ?? '').replace(/[^\d+]/g, '')
+    const msg = `Trailer ${entry?.trailerNumber ?? ''}: please go to Dock ${dockDoor} now.`
+    changeWithUndo(
+      id,
+      (e) => ({ ...e, dockDoor, dockAssignedAt: Date.now() }),
+      `Dock ${dockDoor} assigned to trailer ${entry?.trailerNumber ?? ''}`,
+      phone
+        ? { note: `Driver ${entry?.truckerNameIn || entry?.truckerName || ''}, ${entry?.driverPhone}`.replace(/\s+/g, ' ').trim(), link: { href: `sms:${phone}?body=${encodeURIComponent(msg)}`, label: 'Text driver', icon: 'messages' } }
+        : { note: 'No driver phone number recorded at check-in. Tell the driver by radio or at the gate.' },
+    )
+  }
+
+  // The Selected load panel's "BOL printed and signed" tick, saved as bol: { signed, by, at } (untick removes it).
+  const handleBol = (id, signed) => {
+    const entry = entries.find((e) => e.id === id)
+    changeWithUndo(
+      id,
+      (e) => ({ ...e, bol: signed ? { signed: true, by: 'Shipping', at: Date.now() } : undefined }),
+      `BOL ${signed ? 'marked printed and signed' : 'tick removed'} for trailer ${entry?.trailerNumber ?? ''}`,
+    )
   }
 
   // Shipping's reason for a long stay (delayReasons.js), saved as { id, by, at }.
+  // `id` may be a list (Alerts' NO DOCK FREE row logs one reason on every truck waiting for a dock), with
+  // one notice and one Undo for all of them.
   const handleDelayReason = (id, reasonId) => {
+    if (Array.isArray(id)) {
+      const ids = new Set(id)
+      const before = entries.filter((e) => ids.has(e.id))
+      const reason = { id: reasonId, by: 'Shipping', at: Date.now() }
+      setEntries((list) => list.map((e) => (ids.has(e.id) ? { ...e, delayReason: reason } : e)))
+      setNotice({
+        text: `Reason saved for ${before.length} trailer${before.length === 1 ? '' : 's'}: ${reasonById(reasonId)?.label ?? reasonId}`,
+        undo: () => {
+          const old = new Map(before.map((e) => [e.id, e]))
+          setEntries((list) => list.map((e) => old.get(e.id) ?? e))
+          setNotice('Undone')
+        },
+      })
+      return
+    }
     const entry = entries.find((e) => e.id === id)
     changeWithUndo(
       id,
@@ -383,6 +502,17 @@ export default function App() {
         (old ? `. Removed ${old} ${old === 1 ? 'truck' : 'trucks'} still on site from before today` : ''),
     )
   }
+  // SAMPLE: opening the app with ?sample=1 loads fresh sample data and opens Shipping. The flag is then
+  // taken off the address, so a refresh doesn't load the sample again over what was done since.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('sample') !== '1') return
+    q.delete('sample')
+    window.history.replaceState(null, '', window.location.pathname + (q.size ? `?${q}` : '') + window.location.hash)
+    handleLoadSample()
+    setTab('shipping')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   // SAMPLE: every dock busy and a few trucks waiting for one, to show Shipping's line-up.
   const handleFillDocks = () => {
     const extra = addBusyDocks(entries)
@@ -396,6 +526,22 @@ export default function App() {
   }
   const sampleCount = entries.filter((e) => e.sample).length
 
+  // A booking picked on the Gate (from the Check in list or "Do this next"): its check-in form, filled in.
+  const pickBooking = (a) => {
+    openCheckIn(
+      {
+        ...freshCheckIn(),
+        visitPurpose: [a.type],
+        appointmentTime: a.time,
+        pickupNumber: a.orderNo,
+        customerPickupFor: a.customer,
+        truckName: a.carrier,
+      },
+      a,
+    )
+    document.getElementById('gate-in')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   const handleDelete = (id) => {
     setEntries((list) => list.filter((e) => e.id !== id))
     if (editing?.id === id) setCheckIn(null)
@@ -405,18 +551,20 @@ export default function App() {
   return (
     <>
       <header ref={headerRef} className="sticky top-0 z-10 bg-chrome text-white shadow-raised">
-        <div className="mx-auto flex max-w-[1400px] flex-wrap items-center gap-4 px-5 py-3">
-          {/* ml-auto keeps the clock on the right; on the Gate the guard on duty sits under it. */}
-          <div className="on-chrome ml-auto flex flex-col items-end gap-1.5">
-            <span className="font-display text-xl font-semibold text-signal-bright">{clock}</span>
-            {tab === 'gate' && (
-              <div className="text-ink">
-                <GuardOnDuty guard={guard} recent={recentGuards(entries)} onChange={changeGuard} />
-              </div>
-            )}
-          </div>
+        {/* One row, the same height on every page, so the tabs below never move between pages. The page's
+            extras sit on the same line, left of the clock: the guard on duty (Gate), the inspector on duty
+            (Loading & Inspection, through a portal). Shipping fills the row itself (date, large clock, clerk,
+            sync badge; ShipHeadInfo, through a portal), so this clock hides there and there's one clock. */}
+        <div className="on-chrome mx-auto flex h-16 max-w-[1400px] items-center justify-end gap-3 px-4 sm:gap-4 sm:px-5">
+          {tab === 'gate' && (
+            <div className="text-ink">
+              <GuardOnDuty guard={guard} recent={recentGuards(entries)} onChange={changeGuard} />
+            </div>
+          )}
+          {tab === 'docks' && <div id="duty-slot" className="text-ink empty:hidden" />}
+          {tab === 'shipping' ? <div id="ship-head-slot" className="contents" /> : <span className="code shrink-0 text-xl text-signal-bright">{clock}</span>}
         </div>
-        <nav role="tablist" className="no-print mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-5">
+        <nav role="tablist" className="no-print no-scrollbar mx-auto flex max-w-[1400px] gap-1 overflow-x-auto px-5">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -451,16 +599,18 @@ export default function App() {
         </nav>
       </header>
 
-      {/* Insights and Shipping use the width beside their rails, which are fixed to the window's left edge
-          (Shipping's is 220px; its content caps at 1600px inside ShippingPage). The Overview runs
+      {/* Insights uses the width beside its rail, fixed to the window's left edge. Shipping runs wide
+          (ShippingPage sets its width). The Overview runs
           edge to edge with its own navy menu on the left; it sets its own width.
           The other tabs stay centered. */}
+      {/* Floor mode for the tablet pages, desk mode for the desk pages (sizes in index.css). */}
       <main
+        data-mode={tab === 'gate' || tab === 'docks' ? 'floor' : 'desk'}
         className={
           tab === 'insights'
             ? 'space-y-5 px-4 py-5 sm:px-5 lg:px-6 lg:py-6'
             : tab === 'shipping'
-              ? 'space-y-6 px-4 py-6 sm:px-5 lg:pr-8 lg:pl-[calc(220px+32px)]'
+              ? 'space-y-6 px-4 py-6 sm:px-5 lg:px-6'
               : tab === 'analytics'
                 ? ''
                 : 'mx-auto max-w-[1400px] space-y-6 px-4 py-6 sm:px-5'
@@ -479,7 +629,16 @@ export default function App() {
           {noticeText && (
             <div key={noticeText} className="pointer-events-auto flex animate-pop items-center gap-3 rounded-2xl border border-hair bg-panel py-2 pr-2 pl-5 font-semibold text-ok shadow-overlay">
               <Icon name="done" className="shrink-0" />
-              <span className="min-w-0 flex-1 py-2 text-ink">{noticeText}</span>
+              <span className="grid min-w-0 flex-1 py-2 text-ink">
+                {noticeText}
+                {noticeNote && <span className="text-[14px] font-normal text-muted">{noticeNote}</span>}
+              </span>
+              {noticeLink && (
+                <a href={noticeLink.href} className={ui.btnSmallPrimary}>
+                  <Icon name={noticeLink.icon} size={18} />
+                  {noticeLink.label}
+                </a>
+              )}
               {noticeUndo && (
                 <button type="button" onClick={noticeUndo} className={ui.btnSmall}>
                   <Icon name="undo" size={18} />
@@ -497,7 +656,7 @@ export default function App() {
                 midnight reset. Check in on the left, Check out on the right (stacked on narrow screens):
                 each a short list until a truck is picked, then its form under "Back to …". */}
             <div className="grid gap-4" hidden={!guard}>
-              <GateBar entries={entries} schedule={schedule} now={now} guard={guard} />
+              <GateBar entries={entries} schedule={schedule} now={now} guard={guard} onPickBooking={pickBooking} />
               <div className="grid items-start gap-5 lg:grid-cols-2">
                 <div id="gate-in" className="grid min-w-0 scroll-mt-[calc(var(--header-h,114px)+16px)] gap-3">
                   {checkIn ? (
@@ -516,19 +675,7 @@ export default function App() {
                     <InPicker
                       schedule={schedule}
                       now={now}
-                      onPick={(a) =>
-                        openCheckIn(
-                          {
-                            ...freshCheckIn(),
-                            visitPurpose: [a.type],
-                            appointmentTime: a.time,
-                            pickupNumber: a.orderNo,
-                            customerPickupFor: a.customer,
-                            truckName: a.carrier,
-                          },
-                          a,
-                        )
-                      }
+                      onPick={pickBooking}
                       onNotBooked={(typed) => openCheckIn({ ...freshCheckIn(), ...notBookedStart(typed) })}
                     />
                   )}
@@ -573,6 +720,10 @@ export default function App() {
               entries={entries}
               schedule={schedule}
               onReplayDay={openReplay}
+              replayRequest={replayRequest}
+              onReplayHandled={() => setReplayRequest(null)}
+              onEdit={handleEdit}
+              onCheckOut={handleCheckOut}
               sampleCount={sampleCount}
               onLoadSample={handleLoadSample}
               onRemoveSample={handleRemoveSample}
@@ -593,26 +744,26 @@ export default function App() {
             <ShippingPage
               entries={entries}
               onAssignDock={handleAssignDock}
-              onOrderReady={handleOrderReady}
               onDelayReason={handleDelayReason}
               onNotice={setNotice}
               onFillDocks={handleFillDocks}
-              replayRequest={replayRequest}
-              onReplayHandled={() => setReplayRequest(null)}
               schedule={schedule}
               appointments={appointments}
               onBook={handleBook}
               onMoveAppt={handleMoveAppt}
               onCancelAppt={handleCancelAppt}
+              onCancelBooking={handleCancelBooking}
+              onReschedule={handleReschedule}
               onEdit={handleEdit}
               onUpdateEntry={handleShippingEdit}
+              onBol={handleBol}
               onCheckOut={handleCheckOut}
               onOpenInsights={openInsights}
               log={<EntryLog entries={entries} onEdit={handleEdit} onCheckOut={handleCheckOut} onDelete={handleDelete} onAssignDock={handleAssignDock} onOrderReady={handleOrderReady} />}
             />
           </div>
         )}
-        {(tab === 'gate' || tab === 'shipping') && <Messages raised={tab === 'gate'} />}
+        {(tab === 'gate' || tab === 'shipping') && <Messages raised={tab === 'gate'} launcher={tab !== 'shipping'} />}
       </main>
     </>
   )

@@ -71,7 +71,7 @@ export function OrdersTiles({ entries, now }) {
   const late = todays.filter(orderLate).length
   return (
     <Tiles>
-      <Tile icon="orders" label="Orders today" value={todays.length} note={`${todays.filter((e) => !isDrop(e)).length} pickups · ${todays.filter(isDrop).length} drop trailers`} />
+      <Tile icon="orders" label="Checked in today" value={todays.length} note={`${todays.filter((e) => !isDrop(e)).length} pickups · ${todays.filter(isDrop).length} drop trailers`} />
       <Tile icon="waiting" label="Orders not ready" value={waiting.length} note={waiting.length ? (longest ? `longest wait ${duration(longest)}` : 'dropped trailers only') : 'every order on site is ready'} tone={waiting.length ? 'warn' : 'good'} />
       <Tile icon="time" label="Avg time to ready" value={avgWait == null ? '—' : mins(avgWait)} note={`today · target ≤ ${ORDER_WAIT_MAX} min`} tone={avgWait != null && avgWait > ORDER_WAIT_MAX * MIN ? 'bad' : undefined} />
       <Tile icon="warning" label="Ready late" value={late} note={`over ${ORDER_WAIT_MAX} min after check-in`} tone={late ? 'bad' : 'good'} />
@@ -94,7 +94,7 @@ function DockSchedule({ bars, now }) {
   const hours = Array.from({ length: endH - startH + 1 }, (_, i) => startH + i)
   const hourLabel = (h) => (h === 12 ? 'Noon' : `${h % 12 || 12}${h < 12 ? ' AM' : ' PM'}`)
   return (
-    <div className="overflow-x-auto p-5">
+    <div className="relative overflow-x-auto p-5">
       <div className="grid min-w-[640px] grid-cols-[64px_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-[13px]">
         {DOCKS.map((d) => (
           <div key={d} className="contents">
@@ -736,15 +736,16 @@ export function ReportSection({ entries, now, head = true }) {
           className={ui.btnSmallPrimary + ' no-print'}
         >
           <Icon name="export" size={18} />
-          Download PDF
+          Save as PDF
         </button>
       </SectionHead>
-      {pdfHint && (
-        <p role="status" className="no-print flex items-start gap-2 rounded-xl bg-signal-tint px-4 py-2.5 text-[14px]">
-          <Icon name="info" size={18} className="mt-0.5 text-signal" />
-          In the print window, choose <b>Save as PDF</b> as the printer (Destination), then Save.
-        </p>
-      )}
+      {/* Said before the button is pressed: the PDF is saved from the browser's print window. */}
+      <p role="status" className={'no-print -mt-3 flex items-start gap-2 text-[13px] ' + (pdfHint ? 'rounded-xl bg-signal-tint px-4 py-2.5 text-ink' : 'text-muted')}>
+        <Icon name="info" size={16} className="mt-0.5 shrink-0 text-signal" />
+        <span>
+          Save as PDF opens the print window: choose <b>Save as PDF</b> as the printer (Destination), then Save.
+        </span>
+      </p>
       <article id="ship-report" className="mx-auto w-full max-w-[880px] rounded-2xl border border-hair bg-panel p-6 shadow-card sm:p-9">
         <header className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-ink pb-3">
           <h3 className="font-display text-[24px] font-bold">Shipping report · {title}</h3>
@@ -759,7 +760,7 @@ export function ReportSection({ entries, now, head = true }) {
         <h4 className="mt-6 mb-1.5 font-display text-[16px] font-bold">Summary</h4>
         <p className="text-[14.5px] leading-relaxed">{lead}</p>
         <h4 className="mt-6 mb-1.5 font-display text-[16px] font-bold">Stages against target</h4>
-        <div className="overflow-x-auto">
+        <div className="relative overflow-x-auto">
           <table className={ui.table + ' min-w-[480px]'}>
             <thead>
               <tr>

@@ -1,14 +1,19 @@
 // The Overview tab: carrier waiting charges, built from the approved mockup (overview/waiting/engine.js).
 // This component turns the gate-log entries into one row per truck visit and hands them to the page,
 // which then draws itself; it refreshes every minute and whenever an entry changes.
+// The Yard map page is the 3D yard (YardPlayer), drawn by React into the slot the page leaves for it.
+// `replayRequest` ({ day, key }, from Shipping's Records): open the Yard map replaying that day.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import YardPlayer from './YardPlayer'
 import { mountWaitingOverview } from '../overview/waiting/engine'
 import { buildRows } from '../overview/waiting/rows'
-import manual from '../turnaround/sample-manual-week.json'
 import { Icon } from '../icons'
 import * as ui from '../ui'
 
-export default function WaitingOverview({ entries, sampleCount = 0, onLoadSample, onRemoveSample }) {
+export default function WaitingOverview({ entries, sampleCount = 0, onLoadSample, onRemoveSample, onEdit, onCheckOut, replayRequest, onReplayHandled }) {
+  const [yardEl, setYardEl] = useState(null)
+  const [replay, setReplay] = useState(null)
   const host = useRef(null)
   const page = useRef(null)
   const [now, setNow] = useState(Date.now)
@@ -17,10 +22,12 @@ export default function WaitingOverview({ entries, sampleCount = 0, onLoadSample
     return () => clearInterval(t)
   }, [])
 
-  const data = useMemo(() => ({ now, rows: buildRows(entries, now), manual }), [entries, now])
+  const rows = useMemo(() => buildRows(entries, now), [entries, now])
+  const data = useMemo(() => ({ now, rows }), [now, rows])
   const opts = useMemo(
     () => ({
       sampleCount,
+      onYard: setYardEl,
       onRemoveSample: onRemoveSample && (() => window.confirm('Remove the sample visits and sample bookings?') && onRemoveSample()),
     }),
     [sampleCount, onRemoveSample],
@@ -37,8 +44,18 @@ export default function WaitingOverview({ entries, sampleCount = 0, onLoadSample
     return () => {
       page.current?.destroy()
       page.current = null
+      setYardEl(null)
     }
   }, [empty])
+  // A replay asked for from Shipping: open the Yard map with that day.
+  useEffect(() => {
+    if (!replayRequest?.day) return
+    setReplay(replayRequest)
+    page.current?.goTab('yardmap')
+    onReplayHandled?.()
+    // Only when a new replay is asked for.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replayRequest?.key, empty])
   const first = useRef(true)
   useEffect(() => {
     if (first.current) { first.current = false; return }
@@ -69,5 +86,16 @@ export default function WaitingOverview({ entries, sampleCount = 0, onLoadSample
       </div>
     )
   }
-  return <div ref={host} />
+  return (
+    <>
+      <div ref={host} />
+      {yardEl &&
+        createPortal(
+          <div className={ui.card + ' p-4 sm:p-5'}>
+            <YardPlayer entries={entries} onEdit={onEdit} onCheckOut={onCheckOut} replay={replay} />
+          </div>,
+          yardEl,
+        )}
+    </>
+  )
 }

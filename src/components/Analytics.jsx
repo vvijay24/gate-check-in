@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as ui from '../ui'
+import { Icon } from '../icons'
 import { dayKey } from '../time'
 import { DETENTION_FREE_MIN } from '../yard'
 import { impactMetrics, previousRange, rangeMetrics, shiftDate } from '../analytics'
@@ -241,7 +242,7 @@ function Toolbar({ from, to, today, preset, onPreset, onRange, days, filters, op
 // uses it for the notices above Insights too, so the rail never covers them.
 export const RAIL_PAD = 'lg:pl-60'
 
-// Wide screens: a dark rail pinned to the window's left edge, from under the header (--header-h, set
+// Wide screens: the desk-mode light side panel (as on Shipping and the Overview) pinned to the window's left edge, from under the header (--header-h, set
 // in App) to the bottom of the window, with the sections under their group headings. It never
 // scrolls: its spacing follows the window's height (vh), and on short windows a section's figure
 // shrinks to a dot beside its name.
@@ -249,7 +250,7 @@ export const RAIL_PAD = 'lg:pl-60'
 function Sidebar({ section, onSelect, keys, sampleControl, settingsControl, inProfile }) {
   const toneCls = { alert: 'text-danger', warn: 'text-warn-line' }
   return (
-    <aside className="rail no-print min-w-0 lg:fixed lg:top-[var(--header-h,114px)] lg:bottom-0 lg:left-0 lg:z-[5] lg:w-60 lg:overflow-hidden lg:border-r lg:border-line lg:bg-panel">
+    <aside className="rail no-print min-w-0 lg:fixed lg:top-[var(--header-h,114px)] lg:bottom-0 lg:left-0 lg:z-[5] lg:w-60 lg:overflow-hidden lg:border-r lg:border-hair lg:bg-field">
       <nav aria-label="Insights sections" className="lg:flex lg:h-full lg:flex-col lg:px-3 lg:py-[clamp(4px,1.2vh,12px)]">
         <ul className="flex gap-1.5 overflow-x-auto pb-1 lg:block lg:overflow-visible lg:pb-0">
           {GROUPS.map((g) => (
@@ -266,22 +267,22 @@ function Sidebar({ section, onSelect, keys, sampleControl, settingsControl, inPr
                         aria-current={on ? 'page' : undefined}
                         onClick={() => onSelect(s.id)}
                         className={
-                          'relative min-h-10 w-full cursor-pointer rounded-md border px-3 py-1.5 text-left whitespace-nowrap transition-colors ' +
-                          'lg:flex lg:min-h-[clamp(25px,3.8vh,44px)] lg:flex-col lg:justify-center lg:border-0 lg:py-[clamp(2px,0.5vh,6px)] ' +
-                          'lg:before:absolute lg:before:top-2 lg:before:bottom-2 lg:before:left-0 lg:before:w-[3px] lg:before:rounded-full ' +
+                          'relative min-h-10 w-full cursor-pointer rounded-[10px] border px-3 py-1.5 text-left whitespace-nowrap transition-colors duration-150 ' +
+                          'lg:flex lg:min-h-[clamp(25px,3.8vh,44px)] lg:flex-col lg:justify-center lg:py-[clamp(2px,0.5vh,6px)] ' +
                           (on
-                            ? 'border-signal bg-signal-soft text-signal-line lg:bg-signal-soft lg:text-signal-line lg:before:bg-signal' + (inProfile ? ' lg:before:bg-signal/60' : '')
-                            : 'border-edge bg-panel text-ink hover:bg-field lg:bg-transparent lg:text-ink lg:hover:bg-field')
+                            ? 'border-signal bg-signal-soft text-signal-line lg:border-hair lg:bg-panel lg:font-bold lg:text-ink lg:shadow-card' + (inProfile ? ' lg:opacity-80' : '')
+                            : 'border-edge bg-panel text-ink hover:bg-field lg:border-transparent lg:bg-transparent lg:text-muted lg:hover:bg-panel lg:hover:text-ink')
                         }
                       >
-                        <span className="flex items-center gap-2 text-[13.5px] leading-tight font-medium">
+                        <span className="flex items-center gap-2 text-[14px] leading-tight font-medium">
                           {s.label}
                           {k?.tone && <i aria-hidden="true" className={'hidden h-1.5 w-1.5 shrink-0 rounded-full [@media(max-height:760px)]:lg:inline-block ' + (k.tone === 'alert' ? 'bg-danger' : 'bg-warn')} />}
                         </span>
                         {/* The section's figure only when it needs attention; otherwise just the name. */}
                         {k?.tone && (
-                          <span className={'figure block text-[11.5px] lg:mt-0.5 [@media(max-height:760px)]:lg:sr-only ' + toneCls[k.tone]}>
-                            ⚠ {k.key}
+                          <span className={'code flex items-center gap-1 text-[12px] font-normal lg:mt-0.5 [@media(max-height:760px)]:lg:sr-only ' + toneCls[k.tone]}>
+                            <Icon name="warning" size={12} />
+                            {k.key}
                           </span>
                         )}
                       </button>
@@ -292,7 +293,7 @@ function Sidebar({ section, onSelect, keys, sampleControl, settingsControl, inPr
             </li>
           ))}
         </ul>
-        <div className="mt-auto hidden flex-col items-start border-t border-line px-3 pt-1 lg:flex [&>button]:min-h-8">
+        <div className="mt-auto hidden flex-col items-start border-t border-hair px-3 pt-1 lg:flex [&>button]:min-h-8">
           {settingsControl}
           {sampleControl}
         </div>
